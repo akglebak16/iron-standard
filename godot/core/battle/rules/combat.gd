@@ -12,7 +12,13 @@ const MELEE_BLOCK_CONTACT := 10.0
 const HERO_BLOCK_CONTACT := 8.0
 const PROJECTILE_BLOCK_CONTACT_X := 9.0
 
+## The reference of the blow. With the native combat kernel (ADR-027) the blow is the kernel's: in the movement batch, or
+## through State.native_strike from here.
 static func strike(battle: State, attacker: Unit, target: Unit, rng: RandomNumberGenerator, damage_scale: float = 1.0) -> int:
+	if battle.native_combat():
+		var dealt := battle.native_strike(attacker, target, rng, damage_scale)
+		if dealt >= 0:
+			return dealt
 	var incoming: float = (attacker.position - target.position).angle()
 	var rear := absf(wrapf(incoming - target.facing, -PI, PI)) > Config.REAR_ANGLE
 	var base := attacker.damage
@@ -42,7 +48,7 @@ static func hero_strike(battle: State, hero: Unit, target: Unit, previous_hits: 
 	var direction: float = (target.position - hero.position).angle()
 	var incoming: float = (hero.position - target.position).angle()
 	var rear := absf(wrapf(incoming - target.facing, -PI, PI)) > Config.REAR_ANGLE
-	if not rear and Block.check(target, incoming, false, rng) and rng.randf() < Config.HERO_BLOCK_HOLD_CHANCE - float(weapon.get("brk", 0.0)):
+	if not rear and battle.block(target, incoming, false, rng) and rng.randf() < Config.HERO_BLOCK_HOLD_CHANCE - float(weapon.get("brk", 0.0)):
 		battle.record_event(Event.Kind.BLOCK, target, hero, Event.Attack.MELEE, 0, -Vector2.from_angle(direction) * HERO_BLOCK_CONTACT)
 		return 0
 	var knockback: float = float(weapon.get("kb", Config.HERO_DEFAULT_KNOCKBACK))
@@ -94,7 +100,7 @@ static func arrow_hit(battle: State, shot: Dictionary, target: Unit, rng: Random
 	var incoming: float = (shot.origin - target.position).angle()
 	# Stage 1g part 5 (#270): a shield bearer in the commander's shield wall holds arrows better.
 	var wall: bool = target.shield_block > 0.0 and not target.hero and target.group_kind >= 0 and target.command < battle.groups.size() and battle.group_of(target).wall
-	if Block.check(target, incoming, true, rng, wall):
+	if battle.block(target, incoming, true, rng, wall):
 		battle.record_event(Event.Kind.BLOCK, target, shot.source, Event.Attack.PROJECTILE, 0, Vector2(cos(incoming) * PROJECTILE_BLOCK_CONTACT_X, 0))
 		return 0
 	var raw: float = shot.damage * rng.randf_range(Config.ARROW_DAMAGE_MIN, Config.ARROW_DAMAGE_MAX)

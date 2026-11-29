@@ -55,7 +55,13 @@ var max_hp: float:
 	set(value):
 		if _motion == null: _detached_max_hp = value
 		else: _motion.real_fields[MotionStore.R.MAX_HP * _motion.capacity + battle_index] = value
-var armor: float
+## ADR-027: the numbers of a blow live in the columns, where the native combat kernel reads and writes them.
+var _detached_armor: float = 0.0
+var armor: float:
+	get: return _detached_armor if _motion == null else _motion.real_fields[MotionStore.R.ARMOR * _motion.capacity + battle_index]
+	set(value):
+		if _motion == null: _detached_armor = value
+		else: _motion.real_fields[MotionStore.R.ARMOR * _motion.capacity + battle_index] = value
 ## ADR-026: the morale of a fighter lives in the columns, where the native morale kernel reads and writes it.
 var _detached_morale: float = 0.0
 var morale: float:
@@ -101,15 +107,27 @@ var gone: bool:
 	set(value):
 		if _motion == null: _detached_gone = value
 		else: _motion.integer_fields[MotionStore.I.GONE * _motion.capacity + battle_index] = int(value)
-var kills: int = 0
+var _detached_kills: int = 0
+var kills: int:
+	get: return _detached_kills if _motion == null else _motion.integer_fields[MotionStore.I.KILLS * _motion.capacity + battle_index]
+	set(value):
+		if _motion == null: _detached_kills = value
+		else: _motion.integer_fields[MotionStore.I.KILLS * _motion.capacity + battle_index] = value
 var _detached_leader: bool = false
 var leader: bool:
 	get: return _detached_leader if _motion == null else bool(_motion.integer_fields[MotionStore.I.LEADER * _motion.capacity + battle_index])
 	set(value):
 		if _motion == null: _detached_leader = value
 		else: _motion.integer_fields[MotionStore.I.LEADER * _motion.capacity + battle_index] = int(value)
-var leader_bond: String = "" # Shared by troops affected by the same leader's death.
-var leader_loss_chance: float = 0.0
+## Shared by troops affected by the same leader's death. The kernel compares it as a number: State.add_unit writes
+## the battle's number of the name into the LEADER_BOND column (ADR-027); it is set before the fighter joins a battle.
+var leader_bond: String = ""
+var _detached_leader_loss_chance: float = 0.0
+var leader_loss_chance: float:
+	get: return _detached_leader_loss_chance if _motion == null else _motion.real_fields[MotionStore.R.LEADER_LOSS_CHANCE * _motion.capacity + battle_index]
+	set(value):
+		if _motion == null: _detached_leader_loss_chance = value
+		else: _motion.real_fields[MotionStore.R.LEADER_LOSS_CHANCE * _motion.capacity + battle_index] = value
 var _detached_hero: bool = false
 var hero: bool:
 	get: return _detached_hero if _motion == null else bool(_motion.integer_fields[MotionStore.I.HERO * _motion.capacity + battle_index])
@@ -144,7 +162,13 @@ var damage: float:
 	set(value):
 		if _motion == null: _detached_damage = value
 		else: _motion.real_fields[MotionStore.R.DAMAGE * _motion.capacity + battle_index] = value
-var ranged_melee_damage: float = 0.0 # Zero uses the fallback derived from ranged damage.
+## Zero uses the fallback derived from ranged damage.
+var _detached_ranged_melee_damage: float = 0.0
+var ranged_melee_damage: float:
+	get: return _detached_ranged_melee_damage if _motion == null else _motion.real_fields[MotionStore.R.RANGED_MELEE_DAMAGE * _motion.capacity + battle_index]
+	set(value):
+		if _motion == null: _detached_ranged_melee_damage = value
+		else: _motion.real_fields[MotionStore.R.RANGED_MELEE_DAMAGE * _motion.capacity + battle_index] = value
 var _detached_speed: float = 0.0
 var speed: float:
 	get: return _detached_speed if _motion == null else _motion.real_fields[MotionStore.R.SPEED * _motion.capacity + battle_index]
@@ -332,7 +356,12 @@ var melee_reach: float:
 	set(value):
 		if _motion == null: _detached_melee_reach = value
 		else: _motion.real_fields[MotionStore.R.MELEE_REACH * _motion.capacity + battle_index] = value
-var block_chance: float = 0.0
+var _detached_block_chance: float = 0.0
+var block_chance: float:
+	get: return _detached_block_chance if _motion == null else _motion.real_fields[MotionStore.R.BLOCK_CHANCE * _motion.capacity + battle_index]
+	set(value):
+		if _motion == null: _detached_block_chance = value
+		else: _motion.real_fields[MotionStore.R.BLOCK_CHANCE * _motion.capacity + battle_index] = value
 ## A column: shooters prefer targets without a shield (stage 1v, DESIGN.md 4.4). Troop shield arrow bonus; hero gear
 ## will supply its own value later.
 var _detached_shield_block: float = 0.0
@@ -342,8 +371,20 @@ var shield_block: float:
 		if _motion == null: _detached_shield_block = value
 		else: _motion.real_fields[MotionStore.R.SHIELD_BLOCK * _motion.capacity + battle_index] = value
 var accuracy: float = 0.0
-var pierce: float = 0.0
-var damage_type: String = "" # Empty for troop attacks without an equipped weapon.
+var _detached_pierce: float = 0.0
+var pierce: float:
+	get: return _detached_pierce if _motion == null else _motion.real_fields[MotionStore.R.PIERCE * _motion.capacity + battle_index]
+	set(value):
+		if _motion == null: _detached_pierce = value
+		else: _motion.real_fields[MotionStore.R.PIERCE * _motion.capacity + battle_index] = value
+var _damage_type_name := ""
+## Empty for troop attacks without an equipped weapon. A number in the DAMAGE_TYPE column (ADR-027): its place in
+## MotionStore.DAMAGE_TYPES, a name not in the list one past the end.
+var damage_type: String:
+	get: return _damage_type_name
+	set(value):
+		_damage_type_name = value
+		if _motion != null: _motion.integer_fields[MotionStore.I.DAMAGE_TYPE * _motion.capacity + battle_index] = damage_type_number(value)
 ## A column: spearmen brace against cavalry and cavalry avoids their front (stage 1v, DESIGN.md 4.3).
 var _detached_anti_cavalry: bool = false
 var anti_cavalry: bool:
@@ -352,9 +393,20 @@ var anti_cavalry: bool:
 		if _motion == null: _detached_anti_cavalry = value
 		else: _motion.integer_fields[MotionStore.I.ANTI_CAVALRY * _motion.capacity + battle_index] = int(value)
 var weapon_kind: String = ""
-var blunt_melee: bool = false # Innate attack classification for troops without an equipped weapon.
+## Innate attack classification for troops without an equipped weapon.
+var _detached_blunt_melee: bool = false
+var blunt_melee: bool:
+	get: return _detached_blunt_melee if _motion == null else bool(_motion.integer_fields[MotionStore.I.BLUNT_MELEE * _motion.capacity + battle_index])
+	set(value):
+		if _motion == null: _detached_blunt_melee = value
+		else: _motion.integer_fields[MotionStore.I.BLUNT_MELEE * _motion.capacity + battle_index] = int(value)
 var projectile_damage_multiplier: float = 1.0
-var blunt_melee_damage_multiplier: float = 1.0
+var _detached_blunt_melee_damage_multiplier: float = 1.0
+var blunt_melee_damage_multiplier: float:
+	get: return _detached_blunt_melee_damage_multiplier if _motion == null else _motion.real_fields[MotionStore.R.BLUNT_MELEE_DAMAGE_MULTIPLIER * _motion.capacity + battle_index]
+	set(value):
+		if _motion == null: _detached_blunt_melee_damage_multiplier = value
+		else: _motion.real_fields[MotionStore.R.BLUNT_MELEE_DAMAGE_MULTIPLIER * _motion.capacity + battle_index] = value
 var stamina: float = Config.HERO_MAX_STAMINA
 var _detached_blocking: bool = false
 var blocking: bool:
@@ -366,8 +418,21 @@ var attack_windup: float = -1.0
 var swing_facing: float = 0.0
 var swing_timer: float = 0.0
 var hero_weapon: Dictionary = {} # Detached equipment data; only the controlled hero reads it.
-var perk_effects: Dictionary = {} # Detached character projection, shared by hero combat rules.
-var last_stand_used: bool = false
+var _perk_effects: Dictionary = {}
+## Detached character projection, shared by hero combat rules. The perks the kernel reads when a fighter is hurt or
+## kills (lastStand, killHeal) go into the columns when the fighter joins a battle or the perks are set: they do not
+## change during a battle (ADR-027).
+var perk_effects: Dictionary:
+	get: return _perk_effects
+	set(value):
+		_perk_effects = value
+		if _motion != null: _write_perks()
+var _detached_last_stand_used: bool = false
+var last_stand_used: bool:
+	get: return _detached_last_stand_used if _motion == null else bool(_motion.integer_fields[MotionStore.I.LAST_STAND_USED * _motion.capacity + battle_index])
+	set(value):
+		if _motion == null: _detached_last_stand_used = value
+		else: _motion.integer_fields[MotionStore.I.LAST_STAND_USED * _motion.capacity + battle_index] = int(value)
 
 func bind_motion(store: MotionStore) -> void:
 	assert(_motion == null and battle_index >= 0)
@@ -424,7 +489,28 @@ func bind_motion(store: MotionStore) -> void:
 	store.vector_fields[MotionStore.V.SLOT_OFFSET * store.capacity + battle_index] = _detached_slot_offset
 	store.vector_fields[MotionStore.V.PLAN_DESTINATION * store.capacity + battle_index] = _detached_plan_destination
 	store.integer_fields[MotionStore.I.MODE * store.capacity + battle_index] = _detached_mode
+	store.real_fields[MotionStore.R.ARMOR * store.capacity + battle_index] = _detached_armor
+	store.real_fields[MotionStore.R.PIERCE * store.capacity + battle_index] = _detached_pierce
+	store.real_fields[MotionStore.R.BLOCK_CHANCE * store.capacity + battle_index] = _detached_block_chance
+	store.real_fields[MotionStore.R.RANGED_MELEE_DAMAGE * store.capacity + battle_index] = _detached_ranged_melee_damage
+	store.real_fields[MotionStore.R.BLUNT_MELEE_DAMAGE_MULTIPLIER * store.capacity + battle_index] = _detached_blunt_melee_damage_multiplier
+	store.real_fields[MotionStore.R.LEADER_LOSS_CHANCE * store.capacity + battle_index] = _detached_leader_loss_chance
+	store.integer_fields[MotionStore.I.DAMAGE_TYPE * store.capacity + battle_index] = damage_type_number(_damage_type_name)
+	store.integer_fields[MotionStore.I.BLUNT_MELEE * store.capacity + battle_index] = int(_detached_blunt_melee)
+	store.integer_fields[MotionStore.I.LAST_STAND_USED * store.capacity + battle_index] = int(_detached_last_stand_used)
+	store.integer_fields[MotionStore.I.KILLS * store.capacity + battle_index] = _detached_kills
 	_motion = store
+	_write_perks()
+
+## ADR-027: the perks the combat kernel reads, in the columns of a bound fighter.
+func _write_perks() -> void:
+	_motion.real_fields[MotionStore.R.LAST_STAND * _motion.capacity + battle_index] = float(_perk_effects.get("lastStand", 0.0))
+	_motion.real_fields[MotionStore.R.KILL_HEAL * _motion.capacity + battle_index] = float(_perk_effects.get("killHeal", 0.0))
+
+## The number of a damage type in the DAMAGE_TYPE column: its place in MotionStore.DAMAGE_TYPES, another name one past it.
+static func damage_type_number(kind: String) -> int:
+	var known := MotionStore.DAMAGE_TYPES.find(kind)
+	return known if known >= 0 else MotionStore.DAMAGE_TYPES.size()
 
 func detach_motion() -> void:
 	if _motion == null: return
@@ -480,6 +566,15 @@ func detach_motion() -> void:
 	_detached_slot_offset = slot_offset
 	_detached_plan_destination = plan_destination
 	_detached_mode = _motion.integer_fields[MotionStore.I.MODE * _motion.capacity + battle_index]
+	_detached_armor = armor
+	_detached_pierce = pierce
+	_detached_block_chance = block_chance
+	_detached_ranged_melee_damage = ranged_melee_damage
+	_detached_blunt_melee_damage_multiplier = blunt_melee_damage_multiplier
+	_detached_leader_loss_chance = leader_loss_chance
+	_detached_blunt_melee = blunt_melee
+	_detached_last_stand_used = last_stand_used
+	_detached_kills = kills
 	_motion = null
 
 func _init(unit_id: int, unit_side: int, at: Vector2, health: float, protection: float, unit_tier: int) -> void:

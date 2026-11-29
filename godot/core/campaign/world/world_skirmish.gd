@@ -4,10 +4,15 @@ extends RefCounted
 ## Since #312 (DESIGN.md §5.7) `battles` tells the AI which fights go on, how strong each side is and how long it may
 ## last: parties of the map come to help (party_goals.gd, goal "assist"); which side they join is still decided here,
 ## in hour_tick, once they are close. Since #313 the calls for help of parties in danger come from party_ai.gd.
+## Since #314 one rule picks the side of a party everywhere (join_side): the neighbours a fight starts with (contact), those
+## who join it later (hour_tick), and the parties of the map that ride to help it (party_goals.gd, assist and rescue) — the
+## enemy of my enemy, whatever its faction.
 const Rules = preload("res://core/campaign/world/party_rules.gd")
 const Roster = preload("res://core/campaign/world/party_roster.gd")
 
 const MK := 2.0
+const CONTACT_JOIN := 70.0 # neighbours this close to a meeting take sides at once (contact)
+const HOUR_JOIN := 90.0    # parties this close to a running fight join it every hour (hour_tick)
 const LOSS := 0.06 # share a side loses per hour against equal strength
 const HELP_RADIUS := 170.0
 const WW := 5200.0
@@ -29,21 +34,29 @@ func _count(list: Array) -> int:
 		n += Rules.troop_count(p.troops)
 	return n
 
-## Two hostile parties meet: small bands or caravans settle it at once, armies start a fight that lasts hours.
+## Two hostile parties meet: small bands or caravans settle it at once, armies start a fight that lasts hours. Free
+## parties within CONTACT_JOIN of the meeting take sides at once by join_side (#314), in roster order, each against the sides
+## as they stand: an own lord as well as a lord of another faction at war with the enemy and at peace with this side.
 func contact(a: Dictionary, b: Dictionary, auto_fight: Callable) -> void:
 	var small := func(x): return Rules.troop_count(x.troops) < 12 * MK
 	if a.kind == "caravan" or b.kind == "caravan" or (small.call(a) and small.call(b)):
 		auto_fight.call(a, b)
 		return
-	var side := func(x: Dictionary, o: Dictionary) -> Array:
-		return roster.parties.filter(func(c): return c != o and not c.hide and c.kind != "camp" and not c.get("fight") and not c.get("lock", false) and c.fac == x.fac and Vector2(c.x - x.x, c.y - x.y).length() < 70.0 and not roster.hostile(c, o) and c.kind != "caravan")
-	var sa: Array = side.call(a, b)
-	var sb: Array = side.call(b, a)
-	if not a in sa:
-		sa.append(a)
-	if not b in sb:
-		sb.append(b)
-	var sk := {"id": next_id, "A": sa.map(func(p): return p.id), "B": sb.map(func(p): return p.id), "t0": hour_now, "x": (a.x + b.x) / 2.0, "y": (a.y + b.y) / 2.0, "a0": _count(sa), "b0": _count(sb)}
+	var cx: float = (a.x + b.x) / 2.0
+	var cy: float = (a.y + b.y) / 2.0
+	var both := [[a], [b]]
+	var hostile := roster.hostile
+	for c in roster.parties:
+		if absf(c.x - cx) >= CONTACT_JOIN or absf(c.y - cy) >= CONTACT_JOIN:
+			continue
+		if is_same(c, a) or is_same(c, b) or not can_join(c) or Vector2(c.x - cx, c.y - cy).length() >= CONTACT_JOIN:
+			continue
+		var side := join_side(c, both, hostile)
+		if side >= 0:
+			both[side].append(c)
+	var sa: Array = both[0]
+	var sb: Array = both[1]
+	var sk := {"id": next_id, "A": sa.map(func(p): return p.id), "B": sb.map(func(p): return p.id), "t0": hour_now, "x": cx, "y": cy, "a0": _count(sa), "b0": _count(sb)}
 	next_id += 1
 	for p in sa + sb:
 		p.fight = sk.id
@@ -52,6 +65,30 @@ func contact(a: Dictionary, b: Dictionary, auto_fight: Callable) -> void:
 		p.tid = null
 		p.state = "idle"
 	fights.append(sk)
+
+## Whether a party may take a side in a fight on the map: not in a fight, hidden, locked, a camp or a caravan.
+static func can_join(p: Dictionary) -> bool:
+	return not p.get("fight") and not p.hide and p.kind != "camp" and p.kind != "caravan" and not p.get("lock", false)
+
+## The side (0, 1) of a fight that `p` takes, or -1 (#314, DESIGN.md §5.7): it is hostile to someone on the other side and to
+## no one on this one — the enemy of my enemy. One rule for the start of a fight (contact), for joining it (hour_tick) and for
+## the AI that rides to help (party_goals.gd). `sides`: [[parties], [parties]]; `hostile`: (party, party) -> bool.
+static func join_side(p: Dictionary, sides: Array, hostile: Callable) -> int:
+	var ha := false
+	for q in sides[0]:
+		if hostile.call(p, q):
+			ha = true
+			break
+	var hb := false
+	for q in sides[1]:
+		if hostile.call(p, q):
+			hb = true
+			break
+	if hb and not ha:
+		return 0
+	if ha and not hb:
+		return 1
+	return -1
 
 func _side(sk: Dictionary, ids: Array) -> Array:
 	var out: Array = []
@@ -72,23 +109,23 @@ func _cut(list: Array, l: float) -> void:
 func _spared(p: Dictionary) -> bool:
 	return clans != null and clans.ruler_spared(p)
 
-## Hourly: neighbours join, both sides lose men, a side that falls under a quarter breaks.
+## Hourly: neighbours join by join_side, both sides lose men, a side that falls under a quarter breaks.
 func hour_tick() -> void:
+	var hostile := roster.hostile
 	for sk in fights.duplicate():
 		for p in roster.parties:
-			if p.get("fight") or p.hide or p.kind == "camp" or p.kind == "caravan" or p.get("lock", false) or Vector2(p.x - sk.x, p.y - sk.y).length() > 90.0:
+			if not can_join(p) or Vector2(p.x - sk.x, p.y - sk.y).length() > HOUR_JOIN:
 				continue
 			var a := _side(sk, sk.A)
 			var b := _side(sk, sk.B)
 			if a.is_empty() or b.is_empty():
 				break
-			var ha := a.any(func(q): return roster.hostile(p, q))
-			var hb := b.any(func(q): return roster.hostile(p, q))
-			if hb and not ha:
+			var side := join_side(p, [a, b], hostile)
+			if side == 0:
 				sk.A.append(p.id)
 				p.fight = sk.id
 				sk.a0 += Rules.troop_count(p.troops)
-			elif ha and not hb:
+			elif side == 1:
 				sk.B.append(p.id)
 				p.fight = sk.id
 				sk.b0 += Rules.troop_count(p.troops)

@@ -11,6 +11,8 @@ extends RefCounted
 ## same pass over the parties as the fights (`_beacons`), and an own party that answers rides to the caller (`rescue`).
 ## Caravan escort (#315): the same pass lists the caravans for the escort goal of lords and vassals, and a caravan that an
 ## outlaw hunts or that flees calls like a lord.
+## The enemy of my enemy (#314): lords and vassals of other factions answer fights and hunted callers too, on the side that
+## world_skirmish.join_side gives them; the beacons are the same, only the evaluator reads more of them.
 const Rules = preload("res://core/campaign/world/party_rules.gd")
 const Roster = preload("res://core/campaign/world/party_roster.gd")
 const Config = preload("res://core/campaign/config.gd")

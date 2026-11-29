@@ -21,7 +21,15 @@
     "damage",
     "shield_block",
     "morale",
-    "base_morale"
+    "base_morale",
+    "armor",
+    "pierce",
+    "block_chance",
+    "ranged_melee_damage",
+    "blunt_melee_damage_multiplier",
+    "leader_loss_chance",
+    "last_stand",
+    "kill_heal"
   ],
   "integer": [
     "id",
@@ -43,12 +51,18 @@
     "leashed",
     "aimers",
     "anti_cavalry",
-    "wavering", "command",
+    "wavering",
+    "command",
     "tier",
     "rallies",
     "morale_immune",
     "companion",
-    "waver_noticed"
+    "waver_noticed",
+    "damage_type",
+    "blunt_melee",
+    "leader_bond",
+    "last_stand_used",
+    "kills"
   ],
   "vector": [
     "slot_offset",
@@ -184,5 +198,124 @@
     "AI_FIELD_TIER_POWER",
     "AI_FIELD_CONTACT_DISTANCE",
     "TERRAIN_CELL"
+  ],
+  "damage_types": [
+    "",
+    "cut",
+    "pierce",
+    "blunt"
+  ],
+  "combat_parameters": [
+    "REAR_ANGLE",
+    "REAR_DAMAGE_MULTIPLIER",
+    "RANGED_MELEE_DAMAGE_MULTIPLIER",
+    "MELEE_DAMAGE_MIN",
+    "MELEE_DAMAGE_MAX",
+    "ANTI_CAVALRY_MULTIPLIER",
+    "MORALE_WAVER_DAMAGE_MULTIPLIER",
+    "MORALE_WAVER_BLOCK_MULTIPLIER",
+    "BLOCK_ARC",
+    "SHIELD_ARROW_MAX_BLOCK",
+    "SHIELD_ARROW_BONUS_MULTIPLIER",
+    "UNSHIELDED_ARROW_BLOCK_MULTIPLIER",
+    "AI_CMD_WALL_ARROW_BLOCK",
+    "HERO_MAX_BLOCK_CHANCE",
+    "HERO_ACTIVE_BLOCK_BONUS",
+    "HERO_IDLE_BLOCK_MULTIPLIER",
+    "HERO_SHIELD_ACTIVE_ARROW_MULTIPLIER",
+    "HERO_SHIELD_IDLE_ARROW_MULTIPLIER",
+    "MIN_HIT_DAMAGE",
+    "ARMOR_SCALE",
+    "AI_MELEE_WINDUP_SECONDS",
+    "AI_MELEE_COOLDOWN_MIN",
+    "AI_MELEE_COOLDOWN_MAX",
+    "AI_WIND_HIT_EXTRA_REACH",
+    "CHARGE_COOLDOWN",
+    "CHARGE_BASE_DAMAGE",
+    "CHARGE_SPEED_DAMAGE_DIVISOR",
+    "CHARGE_FRONT_ARC",
+    "CHARGE_ANTI_DAMAGE_MULTIPLIER",
+    "CHARGE_BLOCK_DAMAGE_MULTIPLIER",
+    "CHARGE_COUNTER_DAMAGE",
+    "CHARGE_COUNTER_RANDOM_MIN",
+    "CHARGE_COUNTER_RANDOM_MAX",
+    "CHARGE_KNOCKBACK",
+    "CHARGE_ATTACKER_VELOCITY_MULTIPLIER",
+    "CHARGE_ATTACK_COOLDOWN",
+    "MORALE_CHARGE_SHOCK",
+    "HIT_MORALE_PER_DAMAGE",
+    "AI_FIELD_FRONT_ARC",
+    "AI_FIELD_REAR_ARC",
+    "MORALE_FLANK_HIT_MULTIPLIER",
+    "MORALE_REAR_HIT_MULTIPLIER",
+    "KILL_MORALE_BONUS",
+    "DEATH_MORALE_RADIUS",
+    "ALLY_DEATH_MORALE",
+    "ALLY_DEATH_MORALE_PER_TIER",
+    "LEADER_DEATH_MORALE",
+    "ENEMY_DEATH_MORALE_BONUS",
+    "COMPANION_DOWN_MORALE_LOSS",
+    "HERO_DOWN_MORALE_LOSS",
+    "LEADER_GLOBAL_MORALE_LOSS",
+    "TERRAIN_CELL",
+    "TERRAIN_HIGHER_STEP",
+    "TERRAIN_HIGH_STRIKE_MULTIPLIER",
+    "TERRAIN_BANK_DEFENSE",
+    {
+      "name": "MELEE_BLOCK_CONTACT",
+      "value": "Combat.MELEE_BLOCK_CONTACT"
+    },
+    {
+      "name": "ARMOR_LIGHT_MAX",
+      "value": "Equipment.ARMOR_LIGHT_MAX"
+    },
+    {
+      "name": "ARMOR_MEDIUM_MAX",
+      "value": "Equipment.ARMOR_MEDIUM_MAX"
+    },
+    {
+      "name": "DAMAGE_TYPE_PIERCE_CAP",
+      "value": "Equipment.DAMAGE_TYPE_PIERCE_CAP"
+    },
+    {
+      "name": "LIGHT_ARMOR_CUT_MULTIPLIER",
+      "value": "Equipment.LIGHT_ARMOR_CUT_MULTIPLIER"
+    },
+    {
+      "name": "CUT_PIERCE_CLASS_0",
+      "value": "Equipment.DAMAGE_TYPE_ARMOR_PIERCE[Equipment.DAMAGE_TYPE_CUT][0]"
+    },
+    {
+      "name": "CUT_PIERCE_CLASS_1",
+      "value": "Equipment.DAMAGE_TYPE_ARMOR_PIERCE[Equipment.DAMAGE_TYPE_CUT][1]"
+    },
+    {
+      "name": "CUT_PIERCE_CLASS_2",
+      "value": "Equipment.DAMAGE_TYPE_ARMOR_PIERCE[Equipment.DAMAGE_TYPE_CUT][2]"
+    },
+    {
+      "name": "PIERCE_PIERCE_CLASS_0",
+      "value": "Equipment.DAMAGE_TYPE_ARMOR_PIERCE[Equipment.DAMAGE_TYPE_PIERCE][0]"
+    },
+    {
+      "name": "PIERCE_PIERCE_CLASS_1",
+      "value": "Equipment.DAMAGE_TYPE_ARMOR_PIERCE[Equipment.DAMAGE_TYPE_PIERCE][1]"
+    },
+    {
+      "name": "PIERCE_PIERCE_CLASS_2",
+      "value": "Equipment.DAMAGE_TYPE_ARMOR_PIERCE[Equipment.DAMAGE_TYPE_PIERCE][2]"
+    },
+    {
+      "name": "BLUNT_PIERCE_CLASS_0",
+      "value": "Equipment.DAMAGE_TYPE_ARMOR_PIERCE[Equipment.DAMAGE_TYPE_BLUNT][0]"
+    },
+    {
+      "name": "BLUNT_PIERCE_CLASS_1",
+      "value": "Equipment.DAMAGE_TYPE_ARMOR_PIERCE[Equipment.DAMAGE_TYPE_BLUNT][1]"
+    },
+    {
+      "name": "BLUNT_PIERCE_CLASS_2",
+      "value": "Equipment.DAMAGE_TYPE_ARMOR_PIERCE[Equipment.DAMAGE_TYPE_BLUNT][2]"
+    }
   ]
 }

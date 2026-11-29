@@ -306,14 +306,18 @@ static func _step_batch(battle: State, dt: float, rng: RandomNumberGenerator) ->
 		"all_gaps": PackedVector2Array(battle.wall.all_gaps()) if battle.wall != null else PackedVector2Array()}
 	if battle.terrain_rules != null:
 		context.merge(battle.terrain_context) # TERRAIN.md 4.4: the grid the kernel's terrain rules read.
+	if battle.native_combat():
+		context["combat"] = battle.column_backend.combat() # ADR-027: blows and charges stay in the batch.
 	var begin := true
 	while true:
 		var result: Array = battle.movement_solver.call(battle.motion, context, rng, dt, begin)
 		begin = false
-		if result.size() != 3:
+		if result.size() != 4:
 			battle.native_movement_failures += 1
 			push_error("Native movement rejected a batch; cannot replay a partially applied tick")
 			return
+		# ADR-027: what the combat kernel did, parsed before any other step of GDScript.
+		if result[3] > 0: battle.take_combat_records()
 		if result[0] == 0: break
 		battle.native_movement_interactions += 1
 		var unit: Unit = battle.active_units[result[1]]
@@ -322,6 +326,7 @@ static func _step_batch(battle: State, dt: float, rng: RandomNumberGenerator) ->
 			1: Charge.hit(battle, unit, target, rng)
 			2: CombatStep.advance_unit(battle, unit, target, unit.plan_distance, dt, rng)
 			3: battle.mark_gone(unit)
+			4: CombatStep.shoot_unit(battle, unit, target, rng)
 	battle.native_movement_steps += 1
 	battle.profiler.mark("ai_movement_combat")
 	if battle.use_spatial_index and battle.active_units.size() >= Config.SPATIAL_MIN_UNITS:

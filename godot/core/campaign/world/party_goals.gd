@@ -21,9 +21,14 @@ extends RefCounted
 ## on the threat map at its place and ahead on its route (`caravan_danger`); the caravans come in through `caravans`, a list
 ## of the same pass. A caravan that an outlaw hunts or that flees calls like a lord (the calls), and it flees to a strong own
 ## party in sight too.
+## Since #314 (the enemy of my enemy) a lord or vassal helps the fights and answers the calls of other factions too: it takes
+## the side that world_skirmish would give it (WorldSkirmish.join_side) — at war with the enemy, at peace with everyone on
+## that side. A caller of another faction is answered only when it is hunted: a flight without hunters has no enemy to side
+## against.
 const Config = preload("res://core/campaign/config.gd")
 const ThreatMap = preload("res://core/campaign/world/threat_map.gd")
 const Rules = preload("res://core/campaign/world/party_rules.gd")
+const Skirmish = preload("res://core/campaign/world/world_skirmish.gd")
 
 ## Goals that react to what a party sees; they may interrupt a plan before its hold time is over.
 const REACTIVE := ["hunt", "flee", "assist", "rescue"]
@@ -384,8 +389,9 @@ func _flee(p: Dictionary, me: float, prof: Dictionary, mods: Dictionary, seen: D
 		out.append({"goal": "flee", "gid": null, "x": float(seen.from.x), "y": float(seen.from.y), "score": s, "foe": foe,
 			"friends": seen.get("friends", [])})
 
-## Help in battle (#312, DESIGN.md §5.7.3): a running fight with the party's faction on a side that the party would join
-## by the rule of world_skirmish.hour_tick (hostile to someone on the other side, to no one on this one). Factors: how much
+## Help in battle (#312, DESIGN.md §5.7.3): a running fight with a side that the party would join by the rule of
+## world_skirmish (join_side: hostile to someone on the other side, to no one on this one); since #314 whatever factions
+## fight on it, not only its own (the enemy of my enemy). Factors: how much
 ## the side needs help, whether the party turns it (no goal when even with it the side is hopeless), whether it gets there
 ## before the fight is over, and own parties already on the way. Distance is weighed by the time it takes against the
 ## hours the fight has left, not again as the distance factor; the enemy at the fight by the odds, not as threat-map risk.
@@ -399,14 +405,13 @@ func _assist(p: Dictionary, prof: Dictionary, mods: Dictionary, out: Array) -> v
 	var reach := Config.GOAL_ASSIST_RANGE
 	var me := -1.0  # own strength and speed only once a fight is in reach: most evaluations see none
 	var vm := 0.0
-	var fac := String(p.fac)
 	for b in list:
 		if absf(b.x - p.x) > reach or absf(b.y - p.y) > reach:
 			continue
 		var d := Vector2(b.x - p.x, b.y - p.y).length()
 		if d > reach:
 			continue
-		var side := side_for(p, b.sides, fac)
+		var side := side_for(p, b.sides)
 		if side < 0:
 			continue
 		if me < 0.0:
@@ -425,24 +430,10 @@ func _assist(p: Dictionary, prof: Dictionary, mods: Dictionary, out: Array) -> v
 		if s > 0.0:
 			out.append({"goal": "assist", "gid": b.id, "x": b.x, "y": b.y, "score": s})
 
-## The side of a fight (0, 1) that p would join by the rule of world_skirmish.hour_tick and where its faction `fac` fights
-## (part 1 helps only its own), or -1.
-func side_for(p: Dictionary, sides: Array, fac: String) -> int:
-	for side in 2:
-		var mine := false
-		var clean := true
-		for q in sides[side]:
-			if q.fac == fac:
-				mine = true
-			if hostile.call(p, q):
-				clean = false
-				break
-		if not mine or not clean:
-			continue
-		for q in sides[1 - side]:
-			if hostile.call(p, q):
-				return side
-	return -1
+## The side of a fight (0, 1) that p would join by the rule of world_skirmish (WorldSkirmish.join_side), or -1. Since #314
+## the side need not have p's faction in it.
+func side_for(p: Dictionary, sides: Array) -> int:
+	return Skirmish.join_side(p, sides, hostile)
 
 ## Where a fleeing party meets the own parties that answer its call (#313): the best of them as a haven (flee_target), or
 ## {} when none is safe to run to. The caller re-plans its flight to it, so the two ride towards each other.
@@ -481,10 +472,10 @@ func _friend_haven(p: Dictionary, from: Vector2, here_risk: float, friends: Arra
 			best = {"x": at.x, "y": at.y, "sid": null, "pid": o.id, "cost": cost}
 	return best
 
-## Calls for help (#313, DESIGN.md §5.7.2): an own lord or vassal in danger — a stronger enemy chases it, or it flees. The
+## Calls for help (#313, DESIGN.md §5.7.2): a lord, vassal or caravan in danger — a stronger enemy chases it, or it flees. The
 ## same factors as help in battle: how much it needs help (enemy / its strength), whether the party turns it (no goal when
 ## even together they are hopeless), whether the party gets there before the caller is caught and beaten (`left`), and own
-## parties already on the way. The calls of other factions are left to part 3 (the enemy of my enemy).
+## parties already on the way. Since #314 the calls of other factions too, by the rule of the fights (answers_call).
 func _rescue(p: Dictionary, prof: Dictionary, mods: Dictionary, out: Array) -> void:
 	var w := weight(prof, mods, "assist")
 	if w <= 0.0 or not calls.is_valid():
@@ -496,10 +487,12 @@ func _rescue(p: Dictionary, prof: Dictionary, mods: Dictionary, out: Array) -> v
 	var me := -1.0  # own strength and speed only once a call is in reach
 	var vm := 0.0
 	for c in list:
-		if c.fac != p.fac or c.id == p.id or absf(c.x - p.x) > reach or absf(c.y - p.y) > reach:
+		if c.id == p.id or absf(c.x - p.x) > reach or absf(c.y - p.y) > reach:
 			continue
 		var d := Vector2(c.x - p.x, c.y - p.y).length()
 		if d > reach:
+			continue
+		if c.fac != p.fac and not answers_call(p, c):
 			continue
 		var info: Dictionary = call_detail.call(c) if call_detail.is_valid() else c
 		if info.is_empty():
@@ -519,6 +512,19 @@ func _rescue(p: Dictionary, prof: Dictionary, mods: Dictionary, out: Array) -> v
 		var s := w * combine4(need, odds, in_time, crowd_factor("rescue", c.id, p))
 		if s > 0.0:
 			out.append({"goal": "rescue", "gid": c.id, "x": c.x, "y": c.y, "score": s})
+
+## Whether p answers the call `c` of another faction (#314, the enemy of my enemy): the caller is hunted and p takes its side
+## against the hunters by the rule of the fights (WorldSkirmish.join_side: hostile to one of them, not to the caller). A flight
+## without hunters has no enemy to side against: only own parties answer it. A caravan is not helped by a faction at war with
+## its own: lords of states at war leave caravans alone, but do not guard them either.
+func answers_call(p: Dictionary, c: Dictionary) -> bool:
+	var hunters: Array = c.get("hunters", [])
+	var caller: Dictionary = c.get("party", {})
+	if hunters.is_empty() or caller.is_empty():
+		return false
+	if caller.kind == "caravan" and at_war.is_valid() and at_war.call(String(p.fac), String(caller.fac)):
+		return false
+	return Skirmish.join_side(p, [[caller], hunters], hostile) == 0
 
 ## Own settlements a party belongs to (not camps): the settlements of its faction.
 func own_settlements(fac: String) -> Array:
