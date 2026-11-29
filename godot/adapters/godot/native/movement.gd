@@ -20,16 +20,17 @@ func advance(columns: RefCounted, context: Dictionary, rng: RandomNumberGenerato
 	columns.integer_fields = PackedInt64Array()
 	columns.vector_fields = PackedVector2Array()
 	var result: Array = _kernel.advance(packet, context, rng, dt, begin)
-	if result.size() != 8:
+	if result.size() != 9:
 		columns.positions = packet[1]
 		columns.velocities = packet[2]
 		columns.real_fields = packet[3]
 		columns.integer_fields = packet[4]
 		columns.vector_fields = packet[5]
 		return []
-	columns.positions = result[3]
-	columns.velocities = result[4]
-	columns.real_fields = result[5]
-	columns.integer_fields = result[6]
-	columns.vector_fields = result[7]
-	return result.slice(0, 3)
+	columns.positions = result[4]
+	columns.velocities = result[5]
+	columns.real_fields = result[6]
+	columns.integer_fields = result[7]
+	columns.vector_fields = result[8]
+	# [reason, row, target row, records of the combat kernel waiting for State (ADR-027)]
+	return result.slice(0, 4)

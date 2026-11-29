@@ -8,6 +8,7 @@ void register_battle_sprites();
 void register_battle_effects();
 void register_world_kernel();
 void register_morale_kernel();
+void register_combat_kernel();
 void initialize_iron(ModuleInitializationLevel level) {
   if (level != MODULE_INITIALIZATION_LEVEL_SCENE)
     return;
@@ -18,6 +19,7 @@ void initialize_iron(ModuleInitializationLevel level) {
   register_battle_effects();
   register_world_kernel();
   register_morale_kernel();
+  register_combat_kernel();
 }
 void terminate_iron(ModuleInitializationLevel) {}
 } // namespace godot

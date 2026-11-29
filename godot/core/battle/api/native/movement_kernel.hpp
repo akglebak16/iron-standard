@@ -2,14 +2,17 @@
 #include "../../../../runtime/simulation/native/contact_solver.hpp"
 #include "../../simulation/native/movement_parameters.hpp"
 #include "../../simulation/native/unit_columns.hpp"
+#include "combat_kernel.hpp"
 #include "terrain_grid.hpp"
 #include <functional>
 #include <unordered_map>
 namespace iron::battle {
 // Sequential batch, yielding only at observable rule interactions.
+// With a combat kernel (ADR-027, part 6a) melee blows, swings, charges and leaving the field are resolved inside the
+// batch and only a shot (SHOT) still yields; without one the batch yields CHARGE, ATTACK and GONE to GDScript.
 class MovementKernel {
 public:
-  enum Reason { DONE, CHARGE, ATTACK, GONE };
+  enum Reason { DONE, CHARGE, ATTACK, GONE, SHOT };
   struct Result {
     int reason, unit, target;
   };
@@ -39,6 +42,7 @@ public:
   double dt = 0, width = 0, height = 0, wall_x = INFINITY, wall_half = 0;
   std::function<double()> random;
   std::function<double(Vec2)> angle;
+  CombatKernel *combat = nullptr; // Borrowed for the tick; it shares the columns, the RNG and the terrain.
   // TERRAIN.md 4.4 (stage Р1а): the grid the terrain rules read, as rules/terrain_rules.gd; invalid (width 0) on an
   // open, flat field, where every rule is skipped. `relief`: some height byte is set. `cover_speed`: speed by cover.
   TerrainGrid terrain;
@@ -128,6 +132,15 @@ private:
       return -1;
     int row = slot_rows[slot];
     return live(row) ? row : -1;
+  }
+  // The player's hero fell in a blow: State.kill ordered the player's groups to charge, and the reference plans every
+  // later fighter of the tick with that order.
+  void follow_orders() {
+    if (!combat->player_charge)
+      return;
+    combat->player_charge = false;
+    for (int slot = 0; slot < 3 && slot < int(groups.size()); ++slot)
+      groups[slot].charge = true;
   }
   static Vec2 normalized(Vec2 a) {
     float d = a.length();
@@ -605,10 +618,14 @@ public:
                              r(R_MELEE_REACH, row) + p(CHARGE_EXTRA_REACH)) {
             r(R_FACING, row) = face;
             stage = 1;
-            return {CHARGE, row, target};
+            if (!combat)
+              return {CHARGE, row, target};
+            combat->charge_hit(row, target);
+            follow_orders();
           }
         }
-        stage = 2;
+        if (stage == 0) // A charge resolved in the batch goes on to stage 1 at once.
+          stage = 2;
       }
       if (stage == 1) {
         if (destination.x != positions[row].x ||
@@ -638,8 +655,11 @@ public:
         if (i(I_FLEEING, row)) {
           r(R_FACING, row) = angle(velocities[row]);
           if (positions[row].x < -p(FLEE_EXIT_PADDING) ||
-              positions[row].x > width + p(FLEE_EXIT_PADDING))
-            return {GONE, row, -1};
+              positions[row].x > width + p(FLEE_EXIT_PADDING)) {
+            if (!combat)
+              return {GONE, row, -1};
+            combat->gone(row);
+          }
         } else {
           r(R_FACING, row) = face;
           if (live(row) && !i(I_HERO, row)) {
@@ -657,12 +677,33 @@ public:
                   velocities[row].length() < p(SHOOT_MOVE_SPEED_LIMIT)));
             bool wind =
                 r(R_AI_WINDUP, row) >= 0 && r(R_AI_WINDUP, row) - dt < 0;
-            if (melee || shoot || wind)
-              return {ATTACK, row, target};
-            if (r(R_AI_WINDUP, row) >= 0)
-              r(R_AI_WINDUP, row) -= dt;
+            if (combat) {
+              // CombatStep.advance_unit: a swing starts here; a shot is GDScript's (part 6b), then the swing goes on.
+              stage = 4;
+              if (melee)
+                combat->start_swing(row, target);
+              else if (shoot)
+                return {SHOT, row, target};
+            } else {
+              if (melee || shoot || wind)
+                return {ATTACK, row, target};
+              if (r(R_AI_WINDUP, row) >= 0)
+                r(R_AI_WINDUP, row) -= dt;
+            }
           }
         }
+      }
+      if (stage == 4) {
+        // CombatStep._advance_wind: the swing ends and its blow lands.
+        if (r(R_AI_WINDUP, row) >= 0) {
+          r(R_AI_WINDUP, row) -= dt;
+          if (r(R_AI_WINDUP, row) < 0) {
+            combat->land_swing(row, resolve(i(I_AI_WIND_TARGET_HANDLE, row)));
+            follow_orders();
+            i(I_AI_WIND_TARGET_HANDLE, row) = 0;
+          }
+        }
+        stage = 3;
       }
       positions[row] = positions[row] + velocities[row] * dt;
       move(row);

@@ -32,7 +32,7 @@
     {
       "rule": "battle-damage",
       "adr": "ADR-027",
-      "phase": "reference",
+      "phase": "native",
       "owners": {
         "reference": ["core/battle/config.gd", "core/battle/rules/combat.gd", "core/battle/rules/combat_step.gd", "core/battle/rules/charge.gd", "core/battle/rules/block.gd", "core/battle/rules/damage.gd", "core/battle/rules/terrain_rules.gd", "core/battle/model/state.gd"],
         "native": ["core/battle/config.gd", "core/battle/rules/combat.gd", "core/battle/rules/combat_step.gd", "core/battle/rules/charge.gd", "core/battle/rules/block.gd", "core/battle/rules/damage.gd", "core/battle/rules/terrain_rules.gd", "core/battle/model/state.gd", "core/battle/api/combat_parameters.gd", "core/battle/simulation/native/combat_parameters.hpp", "core/battle/api/native/combat_kernel.hpp"]

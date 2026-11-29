@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Damage = preload("res://core/battle/rules/damage.gd")
+const Block = preload("res://core/battle/rules/block.gd")
 const Group = preload("res://core/battle/model/group.gd")
 const Config = preload("res://core/battle/config.gd")
 const Unit = preload("res://core/battle/model/unit.gd")
@@ -19,6 +20,18 @@ const StaticObstacleIndex = preload("res://runtime/spatial/static_obstacle_index
 const GenerationHandles = preload("res://runtime/simulation/generation_handles.gd")
 const DecisionTrace = preload("res://core/battle/simulation/ai/decision_trace.gd")
 const BLUNT_LOOK_WEAPONS := ["club", "mace"]
+## ADR-027: records of the native combat kernel (combat_kernel.hpp, CombatKernel): integers [kind, attack, target row,
+## source row, amount, flags] and reals [target x, y, source x, y, block angle, block contact, target facing]. Kinds below
+## 100 are Event.Kind; the others are bookkeeping of State without an event.
+const RECORD_INTEGERS := 6
+const RECORD_REALS := 7
+const RECORD_GONE := 100
+const RECORD_BOND_RESERVE := 101
+const RECORD_NO_RANDOM := 102
+const RECORD_LETHAL := 1
+const RECORD_SOURCE := 2
+const RECORD_SOURCE_ALIVE := 4
+const RECORD_LEADER := 8
 
 var wall: SiegeWall
 var siege_defense: SiegeDefense
@@ -106,6 +119,11 @@ var assessment_serial := 0
 ## commander on its first step; null for a command no commander leads. A battle is never saved mid-fight.
 var commanders: Array = [null, null, null]
 var _events: Array[Dictionary] = []
+## ADR-027: the number of each leader bond in the LEADER_BOND column, from 1; 0 is no bond.
+var _bond_numbers := {}
+## hold_combat_groups: the group frames built once for a phase in which only a fallen hero changes orders (the arrows).
+var _groups_held := false
+var _held_frames := PackedFloat64Array()
 
 func contact_geometry() -> Dictionary:
 	var wall_shape := Vector2(wall.x, wall.half_width) if wall != null else Vector2.INF
@@ -165,28 +183,34 @@ func launch_projectile(shot: Dictionary) -> void:
 	record_event(Event.Kind.SHOT, shot.source, null, Event.Attack.PROJECTILE)
 
 func record_event(kind: Event.Kind, target: Unit, source: Unit = null, attack: Event.Attack = Event.Attack.NONE, amount: int = 0, contact_offset: Vector2 = Vector2.ZERO) -> void:
+	_append_event(kind, target, source, attack, amount, contact_offset, target.position, target.hp <= 0.0,
+		source != null and not source.dead, target.leader, source.position if source != null else Vector2.ZERO, target.facing)
+
+## The event of a blow from what changes during a tick, read at the moment of the event: by record_event now, or by the
+## native combat kernel into its records (ADR-027). The rest of the target and the source does not change in a battle.
+func _append_event(kind: int, target: Unit, source: Unit, attack: int, amount: int, contact_offset: Vector2, position: Vector2, lethal: bool, source_alive: bool, leader: bool, source_position: Vector2, facing: float) -> void:
 	var event := {
 		"kind": kind, "attack": attack, "amount": amount,
-		"position": target.position, "contact_offset": contact_offset, "target_id": target.id,
+		"position": position, "contact_offset": contact_offset, "target_id": target.id,
 		"target_hero": target.hero, "target_companion": target.companion,
-		"target_leader": target.leader, "target_name": target.name,
+		"target_leader": leader, "target_name": target.name,
 		"target_side": target.side, "target_bonded": not target.leader_bond.is_empty(),
 		"source_hero": source != null and source.hero,
 		"source_id": source.id if source != null else -1,
-		"source_alive": source != null and not source.dead,
+		"source_alive": source_alive,
 		"impact_style": target.impact_style,
 		"damage_fraction": float(amount) / maxf(target.max_hp, 1.0),
-		"lethal": target.hp <= 0.0,
-		"impact_direction": Vector2.ZERO if source == null else target.position - source.position,
+		"lethal": lethal,
+		"impact_direction": Vector2.ZERO if source == null else position - source_position,
 	}
 	if kind == Event.Kind.DOWN:
 		event.melee_impact = _melee_impact(attack, source)
 		event.target_visual = {
 			"look": target.appearance.duplicate(true), "side": target.side, "faction": target.faction,
-			"mounted": target.mounted, "facing": target.facing, "hero": target.hero, "companion": target.companion,
-			"id": target.id, "position": target.position, "radius": target.collision_radius,
+			"mounted": target.mounted, "facing": facing, "hero": target.hero, "companion": target.companion,
+			"id": target.id, "position": position, "radius": target.collision_radius,
 			"dead": true, "gone": false, "speed": 0.0, "windup": -1.0, "blocking": false,
-			"fleeing": false, "leader": target.leader, "group_kind": target.group_kind, "health_fraction": 0.0,
+			"fleeing": false, "leader": leader, "group_kind": target.group_kind, "health_fraction": 0.0,
 		}
 	_events.append(event)
 
@@ -318,6 +342,7 @@ func add_unit(unit: Unit) -> bool:
 	unit.battle_index = active_units.size()
 	motion.resize(unit.battle_index + 1)
 	unit.bind_motion(motion)
+	motion.integer_fields[MotionStore.I.LEADER_BOND * motion.capacity + unit.battle_index] = _bond_number(unit.leader_bond)
 	unit.history_index = units.size()
 	unit.unit_handle = handles.allocate(unit.battle_index)
 	units.append(unit)
@@ -326,6 +351,12 @@ func add_unit(unit: Unit) -> bool:
 	_next_unit_id = maxi(_next_unit_id, unit.id + 1)
 	starting_units[unit.side] += 1
 	return true
+
+## ADR-027: the native combat kernel compares leader bonds as numbers (State.kill, the leader bond).
+func _bond_number(bond: String) -> int:
+	if bond.is_empty(): return 0
+	if not _bond_numbers.has(bond): _bond_numbers[bond] = _bond_numbers.size() + 1
+	return _bond_numbers[bond]
 
 func allocate_unit_id() -> int:
 	var allocated := _next_unit_id
@@ -454,6 +485,10 @@ static func _keep_active(list: Array[Unit]) -> void:
 func mark_gone(unit: Unit) -> void:
 	if unit.gone: return
 	unit.gone = true
+	_left_field(unit)
+
+## The bookkeeping of a fighter who left the field (mark_gone, or a GONE record of the native kernel).
+func _left_field(unit: Unit) -> void:
 	if unit.battle_index < 0: _gone_named.append(unit)
 	retired_render_units.erase(unit)
 	pending_retirements += 1
@@ -462,6 +497,13 @@ func mark_gone(unit: Unit) -> void:
 func hurt(target: Unit, raw_damage: float, source: Unit = null, pierce: float = 0.0, rng: RandomNumberGenerator = null, attack: Event.Attack = Event.Attack.NONE) -> int:
 	if target.dead:
 		return 0
+	if target.battle_index >= 0 and native_combat():
+		var call := PackedFloat64Array([target.battle_index, raw_damage, -1, 0, 0, 0, 0, pierce, attack])
+		_put_source(call, 2, source)
+		var dealt: int = column_backend.combat_hurt(motion, _combat_groups(), rng, call)
+		if dealt >= 0:
+			take_combat_records(source)
+			return dealt
 	var amount: int = Damage.after_armor(raw_damage, target.armor, pierce)
 	target.hp -= amount
 	target.morale -= amount * Config.HIT_MORALE_PER_DAMAGE * (hit_morale_multiplier(target, source.position) if source != null else 1.0)
@@ -496,6 +538,12 @@ func hit_morale_multiplier(target: Unit, from: Vector2) -> float:
 func kill(target: Unit, source: Unit = null, rng: RandomNumberGenerator = null, attack: Event.Attack = Event.Attack.NONE, amount: int = 0) -> void:
 	if target.dead:
 		return
+	if target.battle_index >= 0 and native_combat():
+		var call := PackedFloat64Array([target.battle_index, -1, 0, 0, 0, 0, attack, amount])
+		_put_source(call, 1, source)
+		if column_backend.combat_kill(motion, _combat_groups(), rng, call):
+			take_combat_records(source)
+			return
 	target.dead = true
 	pending_retirements += 1
 	handles.release(target.unit_handle)
@@ -504,12 +552,7 @@ func kill(target: Unit, source: Unit = null, rng: RandomNumberGenerator = null, 
 	if attack == Event.Attack.PROJECTILE:
 		missile_losses[target.side] += 1.0
 	if source != null:
-		source.kills += 1
-		source.morale = minf(source.base_morale, source.morale + Config.KILL_MORALE_BONUS)
-		if source.hero:
-			var heal: float = float(source.perk_effects.get("killHeal", 0.0))
-			if heal > 0.0:
-				source.hp = minf(source.max_hp, source.hp + source.max_hp * heal)
+		_credit_kill(source)
 	var positions := motion.positions
 	var target_position := target.position
 	var candidates: PackedInt32Array = column_backend.nearby(motion, target_position, Config.DEATH_MORALE_RADIUS) if column_backend != null else PackedInt32Array(range(active_units.size()))
@@ -536,6 +579,7 @@ func kill(target: Unit, source: Unit = null, rng: RandomNumberGenerator = null, 
 		if not groups.is_empty():
 			for group: Group in groups[0]:
 				group.order = Config.ORDER_CHARGE
+			_drop_held_frames()
 		for unit: Unit in active_units:
 			if unit.side == target.side:
 				unit.morale -= Config.HERO_DOWN_MORALE_LOSS
@@ -550,12 +594,139 @@ func kill(target: Unit, source: Unit = null, rng: RandomNumberGenerator = null, 
 			if unit.side == target.side and not unit.dead and not unit.gone and unit.leader_bond == target.leader_bond and unit.leader_loss_chance > 0.0 and rng.randf() < unit.leader_loss_chance:
 				unit.leader = false
 				kill(unit, null, rng)
-		var waiting: Array = reserve[target.side]
-		if not waiting.is_empty():
-			var lost := roundi(waiting.size() * Config.LEADER_BOND_RESERVE_LOSS)
-			waiting.assign(waiting.slice(lost))
-			reserve_lost[target.side] += lost
+		_bond_reserve_loss(target.side)
 	else:
 		for unit: Unit in active_units:
 			if unit.side == target.side:
 				unit.morale -= Config.LEADER_GLOBAL_MORALE_LOSS
+
+func _credit_kill(source: Unit) -> void:
+	source.kills += 1
+	source.morale = minf(source.base_morale, source.morale + Config.KILL_MORALE_BONUS)
+	if source.hero:
+		var heal: float = float(source.perk_effects.get("killHeal", 0.0))
+		if heal > 0.0:
+			source.hp = minf(source.max_hp, source.hp + source.max_hp * heal)
+
+## The reserve waiting behind the line loses its share when the leader of its bond falls.
+func _bond_reserve_loss(side: int) -> void:
+	var waiting: Array = reserve[side]
+	if not waiting.is_empty():
+		var lost := roundi(waiting.size() * Config.LEADER_BOND_RESERVE_LOSS)
+		waiting.assign(waiting.slice(lost))
+		reserve_lost[side] += lost
+
+## ADR-027: melee damage, block, charge, hurt and kill run in the native combat kernel when the column backend has one;
+## the movement batch then resolves blows inside it, and the hero, the siege and the arrows reach it by single calls.
+func native_combat() -> bool:
+	return column_backend != null and column_backend.combat() != null
+
+## Block.check through the combat kernel on the native path, the reference otherwise.
+func block(target: Unit, incoming: float, arrow: bool, rng: RandomNumberGenerator, wall := false) -> bool:
+	if target.battle_index >= 0 and native_combat():
+		var blocked: int = column_backend.combat_block(motion, rng, PackedFloat64Array([target.battle_index, incoming, float(arrow), float(wall)]))
+		if blocked >= 0:
+			return blocked == 1
+	return Block.check(target, incoming, arrow, rng, wall)
+
+## Combat.strike in the combat kernel: the amount dealt, or -1 when the kernel cannot take it (then GDScript strikes).
+func native_strike(attacker: Unit, target: Unit, rng: RandomNumberGenerator, damage_scale: float) -> int:
+	if attacker.battle_index < 0 or target.battle_index < 0 or not native_combat():
+		return -1
+	var dealt: int = column_backend.combat_strike(motion, _combat_groups(), terrain_context, rng, PackedFloat64Array([attacker.battle_index, target.battle_index, damage_scale]))
+	if dealt >= 0:
+		take_combat_records()
+	return dealt
+
+## Charge.hit in the combat kernel, as native_strike.
+func native_charge(attacker: Unit, target: Unit, rng: RandomNumberGenerator) -> int:
+	if attacker.battle_index < 0 or target.battle_index < 0 or not native_combat():
+		return -1
+	var dealt: int = column_backend.combat_charge(motion, _combat_groups(), terrain_context, rng, PackedFloat64Array([attacker.battle_index, target.battle_index]))
+	if dealt >= 0:
+		take_combat_records()
+	return dealt
+
+## Builds the group frames of the single calls once while `held` instead of once per hit: the arrow phase changes no
+## group but the orders of a fallen hero, and those drop the held frames (_drop_held_frames). Building them is a third of
+## the cost of one arrow hurt on the native path (#337).
+func hold_combat_groups(held: bool) -> void:
+	_groups_held = held
+	_held_frames = PackedFloat64Array()
+
+func _drop_held_frames() -> void:
+	_held_frames = PackedFloat64Array()
+
+## What hit_morale_multiplier reads of every group: [charge, formed, direction] per group, command by command.
+func _combat_groups() -> PackedFloat64Array:
+	if _groups_held and not _held_frames.is_empty():
+		return _held_frames
+	var frames := PackedFloat64Array()
+	for command_groups in groups:
+		for group: Group in command_groups:
+			frames.append(float(group.order == Config.ORDER_CHARGE))
+			frames.append(float(group.formed))
+			frames.append(group.direction)
+	if _groups_held:
+		_held_frames = frames
+	return frames
+
+## A source of a single call from `at` in `call`: [row, present, alive, x, y]; a source out of the columns keeps row -1.
+static func _put_source(call: PackedFloat64Array, at: int, source: Unit) -> void:
+	if source == null:
+		return
+	var position := source.position
+	call[at] = source.battle_index
+	call[at + 1] = 1.0
+	call[at + 2] = float(not source.dead)
+	call[at + 3] = position.x
+	call[at + 4] = position.y
+
+## Parses the records of the native combat kernel in their order, right after its call and before any other step
+## (ADR-027): the same events record_event would write, and the bookkeeping State keeps. `external` is the source of a
+## single call if it is out of the columns: the kernel leaves its kill to this Unit.
+func take_combat_records(external: Unit = null) -> void:
+	var out: Array = column_backend.combat_records()
+	if out.is_empty():
+		return
+	var integers: PackedInt64Array = out[0]
+	var reals: PackedFloat64Array = out[1]
+	if external != null and external.battle_index >= 0:
+		external = null
+	for k in integers.size() / RECORD_INTEGERS:
+		var n := k * RECORD_INTEGERS
+		var f := k * RECORD_REALS
+		var kind := integers[n]
+		var target := active_units[integers[n + 2]]
+		if kind == RECORD_GONE:
+			_left_field(target)
+			continue
+		if kind == RECORD_BOND_RESERVE:
+			_bond_reserve_loss(target.side)
+			continue
+		if kind == RECORD_NO_RANDOM:
+			push_error("Leader loss requires the battle RNG")
+			continue
+		var flags := integers[n + 5]
+		var source: Unit = null
+		if integers[n + 3] >= 0:
+			source = active_units[integers[n + 3]]
+		elif flags & RECORD_SOURCE:
+			source = external
+		var attack := integers[n + 1]
+		var offset := Vector2.from_angle(reals[f + 4]) * reals[f + 5] if kind == Event.Kind.BLOCK else Vector2.ZERO
+		_append_event(kind, target, source, attack, integers[n + 4], offset, Vector2(reals[f], reals[f + 1]),
+			flags & RECORD_LETHAL != 0, flags & RECORD_SOURCE_ALIVE != 0, flags & RECORD_LEADER != 0,
+			Vector2(reals[f + 2], reals[f + 3]), reals[f + 6])
+		if kind != Event.Kind.DOWN:
+			continue
+		pending_retirements += 1
+		handles.release(target.unit_handle)
+		if attack == Event.Attack.PROJECTILE:
+			missile_losses[target.side] += 1.0
+		if source != null and source == external:
+			_credit_kill(source)
+		if target.hero and target.side == 0 and not target.companion and not groups.is_empty():
+			for group: Group in groups[0]:
+				group.order = Config.ORDER_CHARGE
+			_drop_held_frames()

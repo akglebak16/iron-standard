@@ -1,4 +1,5 @@
 #include "../../../core/battle/api/native/movement_kernel.hpp"
+#include "combat_adapter.hpp"
 #include <godot_cpp/classes/random_number_generator.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -17,6 +18,8 @@ class IronMovementKernel : public RefCounted {
   iron::battle::MovementKernel kernel;
   bool ready = false, active = false;
   PackedByteArray terrain_cover, terrain_height; // Owned for the kernel's TerrainGrid pointers.
+  // ADR-027: the battle's combat kernel for this tick (context "combat"), or null: blows then yield to GDScript.
+  Ref<IronCombatKernel> combat;
   static void read_vectors(const PackedVector2Array &in,
                            std::vector<iron::Vec2> &out) {
     out.resize(in.size());
@@ -150,6 +153,11 @@ public:
       } else if (context.has("terrain_cover")) {
         return {};
       }
+      // ADR-027: with a combat kernel melee blows and charges stay in the batch; it reads the groups and the terrain.
+      Object *combat_object = context.get("combat", Variant());
+      combat = Ref<IronCombatKernel>(Object::cast_to<IronCombatKernel>(combat_object));
+      if (combat.is_valid() && !combat->ready)
+        return {};
       kernel.groups.resize(group_count);
       for (int n = 0; n < group_count; ++n) {
         const double *g = group.ptr() + n * GROUP_FIELDS;
@@ -163,6 +171,13 @@ public:
                             g[10] != 0,
                             {float(g[11]), float(g[12])},
                             {float(g[13]), float(g[14])}};
+      }
+      if (combat.is_valid()) {
+        iron::battle::CombatKernel &c = combat->kernel;
+        c.group_count = int(group_count);
+        for (int n = 0; n < group_count; ++n)
+          c.groups[n] = {kernel.groups[n].charge, kernel.groups[n].formed, kernel.groups[n].direction};
+        c.player_charge = false;
       }
     }
     // Release the handoff packet aliases before requesting writable pointers.
@@ -180,6 +195,17 @@ public:
     kernel.velocities = borrow(velocities, count);
     kernel.vectors = borrow(vectors, capacity * V_COUNT);
     kernel.random = [&rng]() { return rng->randf(); };
+    kernel.combat = nullptr;
+    if (combat.is_valid()) {
+      combat->borrow(kernel.positions.data, kernel.velocities.data, kernel.reals, kernel.integers, int(capacity),
+                     int(count));
+      combat->kernel.terrain = kernel.terrain;
+      combat->kernel.relief = kernel.relief;
+      combat->kernel.external_from = {};
+      combat->kernel.external_alive = false;
+      combat->use_random(rng);
+      kernel.combat = &combat->kernel;
+    }
     if (begin) {
       kernel.begin();
       active = true;
@@ -190,6 +216,8 @@ public:
     out.push_back(result.reason);
     out.push_back(result.unit);
     out.push_back(result.target);
+    // ADR-027: how many records the combat kernel holds for State to parse before anything else runs.
+    out.push_back(combat.is_valid() ? combat->pending_records() : int64_t(0));
     out.push_back(positions);
     out.push_back(velocities);
     out.push_back(reals);
@@ -200,6 +228,12 @@ public:
     kernel.integers = nullptr;
     kernel.positions.data = kernel.velocities.data = kernel.vectors.data = nullptr;
     kernel.random = {};
+    kernel.combat = nullptr;
+    if (combat.is_valid()) {
+      combat->release();
+      if (!active)
+        combat.unref();
+    }
     return out;
   }
 };
