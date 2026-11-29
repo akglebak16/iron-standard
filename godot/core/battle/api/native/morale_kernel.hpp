@@ -22,12 +22,15 @@ class MoraleKernel {
 public:
   // Event.Kind of the notice is chosen by GDScript from this code.
   enum Notice { WAVERED, FLED, RALLIED };
-  // Per slot (side * GROUP_KINDS + kind) of the field sums, then AI_CLASSES class strengths and AI_CLASSES class counts.
+  // Per slot of the field sums, then AI_CLASSES class strengths and AI_CLASSES class counts. The first 2 * GROUP_KINDS
+  // slots are by side (side * GROUP_KINDS + kind: the player's allies, #243, count with his groups); with the allies
+  // (stage 1g part 6, #271) 3 * GROUP_KINDS more follow by command (2 * GROUP_KINDS + command * GROUP_KINDS + kind).
   enum Sum {
     SUM_COUNT, SUM_FLEEING, SUM_WAVERING, SUM_ENGAGED, SUM_POWER, SUM_MORALE, SUM_BASE_MORALE, SUM_POSITION_X,
     SUM_POSITION_Y, SUM_LATERAL_MIN, SUM_LATERAL_MAX, SUM_FACING_X, SUM_FACING_Y, SUM_HEIGHT, SUM_FOREST, SUM_BRUSH,
     SUM_WADING, SUM_CLASSES
   };
+  static constexpr int COMMANDS = 3;
   struct Result {
     int active[2] = {0, 0};
     std::vector<int32_t> notices; // Row, Notice; in the order of the reference's record_unit_notice calls.
@@ -49,8 +52,10 @@ public:
   int sum_fields() const { return SUM_CLASSES + 2 * classes(); }
 
   // FieldAssessment.assess, the pass over the fighters: `laterals` and `loose` per slot, `out` slots * sum_fields().
-  void assess(const Vec2 *laterals, const uint8_t *loose, double *out) {
-    const int k = kinds(), slots = 2 * k, fields = sum_fields(), klasses = classes();
+  // `slots` is 2 * GROUP_KINDS (by side) or 5 * GROUP_KINDS (by side, then by command: a battle with allies, #271).
+  void assess(const Vec2 *laterals, const uint8_t *loose, int slots, double *out) {
+    const int k = kinds(), fields = sum_fields(), klasses = classes();
+    const bool by_command = slots == (2 + COMMANDS) * k;
     sums.assign(size_t(slots) * fields, 0.0);
     position_sum.assign(slots, Vec2{});
     facing_sum.assign(slots, Vec2{});
@@ -64,10 +69,17 @@ public:
       const int64_t kind = i(I_GROUP_KIND, row);
       if (kind < 0 || kind >= k)
         continue;
-      const int slot = int(i(I_SIDE, row)) * k + int(kind);
-      double *s = sums.data() + size_t(slot) * fields;
+      // The side slot, then (with the allies) the command slot: the same sums, added in the same order to both.
+      int targets[2] = {int(i(I_SIDE, row)) * k + int(kind), -1};
+      if (by_command) {
+        const int64_t command = i(I_COMMAND, row);
+        if (command >= 0 && command < COMMANDS)
+          targets[1] = 2 * k + int(command) * k + int(kind);
+      }
+      const int reach = targets[1] >= 0 ? 2 : 1;
       if (i(I_FLEEING, row)) {
-        s[SUM_FLEEING] += 1;
+        for (int t = 0; t < reach; ++t)
+          sums[size_t(targets[t]) * fields + SUM_FLEEING] += 1;
         continue;
       }
       const double max_hp = r(R_MAX_HP, row);
@@ -75,39 +87,45 @@ public:
       const double power =
           r(R_WEIGHT, row) * health * (1.0 + p(morale::AI_FIELD_TIER_POWER) * double(i(I_TIER, row)));
       const int klass = unit_class(i(I_MOUNTED, row) != 0, r(R_ATTACK_RANGE, row) > 0.0, i(I_ANTI_CAVALRY, row) != 0);
-      s[SUM_COUNT] += 1;
-      s[SUM_POWER] += power;
-      s[SUM_CLASSES + klass] += power;
-      s[SUM_CLASSES + klasses + klass] += 1;
-      s[SUM_MORALE] += r(R_MORALE, row);
-      s[SUM_BASE_MORALE] += r(R_BASE_MORALE, row);
-      if (i(I_WAVERING, row))
-        s[SUM_WAVERING] += 1;
-      if (i(I_MODE, row) == MELEE && r(R_PLAN_DISTANCE, row) <= p(morale::AI_FIELD_CONTACT_DISTANCE))
-        s[SUM_ENGAGED] += 1;
       const Vec2 at = positions[row];
-      if (loose[slot]) {
-        const double facing = r(R_FACING, row);
-        // Vector2(cos(facing), sin(facing)): double results rounded to the float components, added as float32.
-        facing_sum[slot] = facing_sum[slot] + Vec2{float(cosine(facing)), float(sine(facing))};
-      }
-      position_sum[slot] = position_sum[slot] + at;
-      if (terrain.valid()) {
-        const int cell = terrain.index(at.x, at.y);
-        s[SUM_HEIGHT] += double(terrain.elevation[cell]);
-        switch (terrain.cover[cell]) {
-        case FOREST: s[SUM_FOREST] += 1; break;
-        case BRUSH: s[SUM_BRUSH] += 1; break;
-        case FORD:
-        case WATER: s[SUM_WADING] += 1; break;
-        default: break;
+      int cell = -1;
+      if (terrain.valid())
+        cell = terrain.index(at.x, at.y);
+      for (int t = 0; t < reach; ++t) {
+        const int slot = targets[t];
+        double *s = sums.data() + size_t(slot) * fields;
+        s[SUM_COUNT] += 1;
+        s[SUM_POWER] += power;
+        s[SUM_CLASSES + klass] += power;
+        s[SUM_CLASSES + klasses + klass] += 1;
+        s[SUM_MORALE] += r(R_MORALE, row);
+        s[SUM_BASE_MORALE] += r(R_BASE_MORALE, row);
+        if (i(I_WAVERING, row))
+          s[SUM_WAVERING] += 1;
+        if (i(I_MODE, row) == MELEE && r(R_PLAN_DISTANCE, row) <= p(morale::AI_FIELD_CONTACT_DISTANCE))
+          s[SUM_ENGAGED] += 1;
+        if (loose[slot]) {
+          const double facing = r(R_FACING, row);
+          // Vector2(cos(facing), sin(facing)): double results rounded to the float components, added as float32.
+          facing_sum[slot] = facing_sum[slot] + Vec2{float(cosine(facing)), float(sine(facing))};
         }
+        position_sum[slot] = position_sum[slot] + at;
+        if (cell >= 0) {
+          s[SUM_HEIGHT] += double(terrain.elevation[cell]);
+          switch (terrain.cover[cell]) {
+          case FOREST: s[SUM_FOREST] += 1; break;
+          case BRUSH: s[SUM_BRUSH] += 1; break;
+          case FORD:
+          case WATER: s[SUM_WADING] += 1; break;
+          default: break;
+          }
+        }
+        // Vector2.dot in float32, then minf / maxf in double.
+        const Vec2 lateral_axis = laterals[slot];
+        const float lateral = at.x * lateral_axis.x + at.y * lateral_axis.y;
+        s[SUM_LATERAL_MIN] = minimum(s[SUM_LATERAL_MIN], double(lateral));
+        s[SUM_LATERAL_MAX] = maximum(s[SUM_LATERAL_MAX], double(lateral));
       }
-      // Vector2.dot in float32, then minf / maxf in double.
-      const Vec2 lateral_axis = laterals[slot];
-      const float lateral = at.x * lateral_axis.x + at.y * lateral_axis.y;
-      s[SUM_LATERAL_MIN] = minimum(s[SUM_LATERAL_MIN], double(lateral));
-      s[SUM_LATERAL_MAX] = maximum(s[SUM_LATERAL_MAX], double(lateral));
     }
     for (int slot = 0; slot < slots; ++slot) {
       double *s = sums.data() + size_t(slot) * fields;

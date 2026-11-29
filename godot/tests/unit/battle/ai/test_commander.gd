@@ -1,10 +1,11 @@
 extends SceneTree
-## Army commander, stage 1g parts 1, 2, 4 and 5 (DESIGN.md 4.2, #266, #267, #269, #270): the "commander" profile, decisions on its
+## Army commander, stage 1g parts 1, 2, 4, 5 and 6 (DESIGN.md 4.2, #266, #267, #269, #270, #271): the "commander" profile, decisions on its
 ## own tick of the schedule and execution every tick, the attack plan (march speed by the enemy shooters' reach, no charge
 ## timer, archers behind their line), the defence and waiting plans, the plan switch with hysteresis and patience, the
 ## call-off of a charge when the plan changes, the cavalry roles (the way round the weak edge, the hunt for shooters, the
 ## counter-strike), the shield wall under fire, the same code for both sides, the field assessment kept by the morale check, the plan scores and the
-## cavalry role in the trace, and a battle that the trace does not change.
+## cavalry role in the trace, and a battle that the trace does not change. Part 6: the allies under the enemy's profile,
+## their support plan beside the player's army (keep the open flank, attack when he goes, fall back with him).
 const Commander = preload("res://core/battle/simulation/ai/commander.gd")
 const Profiles = preload("res://core/battle/simulation/ai/profiles.gd")
 const Tactics = preload("res://core/battle/rules/tactics.gd")
@@ -48,9 +49,14 @@ func _initialize() -> void:
 	_test_hunt()
 	_test_counter_strike()
 	_test_shield_wall()
+	_test_support_station()
+	_test_support_attack()
+	_test_support_fall_back()
+	_test_support_alone()
 	var catalog := Catalog.new()
 	assert(Loader.populate(catalog))
 	_test_session(catalog)
+	_test_allies_session(catalog)
 	print("Commander tests passed")
 	quit(0)
 
@@ -708,3 +714,180 @@ func _slot_gap(group: Group) -> float:
 			if a != b:
 				best = minf(best, a.slot_offset.distance_to(b.slot_offset))
 	return best
+
+## A synthetic field with the player's allies (#243, part 6), the groups where State.setup_groups deploys them: the
+## player's infantry (6), archers (3) and riders (3) in the middle of side 0, the allies' infantry (6), archers (3) and
+## riders (2) on his flank, the enemy's infantry (6) and archers (3) on the other side. All men alike.
+func _ally_field() -> State:
+	var battle := State.new()
+	battle.setup_groups(1, true)
+	for command in [Config.COMMAND_PLAYER, Config.COMMAND_ALLY, Config.COMMAND_ENEMY]:
+		var side := State.side_of(command)
+		var groups: Array = battle.groups[command]
+		var counts := [6, 3, 2 if command == Config.COMMAND_ALLY else 3]
+		if command == Config.COMMAND_ENEMY:
+			counts[Config.GROUP_CAVALRY] = 0
+		for kind in Config.GROUP_KINDS:
+			var group: Group = groups[kind]
+			for i in counts[kind]:
+				var unit := Unit.new(battle.units.size(), side, group.center + Vector2(0, (i - counts[kind] / 2) * 20), 100, 0, 1)
+				unit.command = command
+				unit.speed = 100.0 if kind == Config.GROUP_CAVALRY else FOOT_SPEED
+				unit.mounted = kind == Config.GROUP_CAVALRY
+				unit.attack_range = ARCHER_REACH if kind == Config.GROUP_ARCHERS else 0.0
+				battle.add_grouped_unit(unit, kind)
+	Morale.tick(battle)
+	return battle
+
+## Moves the player's group of `kind` (its men and centre) by `shift`.
+func _move_player(battle: State, kind: int, shift: Vector2) -> void:
+	_shift(battle, Config.COMMAND_PLAYER, kind, shift)
+
+## Part 6: the allies keep their place across the player's line as they deployed, abreast of it, while he stands: they
+## follow his line, their archers behind them, their cavalry in reserve on their outer flank; nobody charges.
+func _test_support_station() -> void:
+	var battle := _ally_field()
+	assert(Commander.friend_of(battle, Config.COMMAND_ALLY) == Config.COMMAND_PLAYER)
+	assert(Commander.friend_of(battle, Config.COMMAND_ENEMY) == -1 and Commander.friend_of(battle, Config.COMMAND_PLAYER) == -1)
+	var allies: Array = battle.groups[Config.COMMAND_ALLY]
+	var home: Vector2 = allies[Config.GROUP_INFANTRY].center
+	var line: Vector2 = battle.groups[Config.COMMAND_PLAYER][Config.GROUP_INFANTRY].center
+	var mind := _decide(battle, Config.COMMAND_ALLY)
+	assert(mind.plan == Commander.PLAN_SUPPORT and mind.reason == Commander.REASON_FRIEND_STANDS, mind.plan)
+	var task: Commander.Task = mind.tasks[Config.GROUP_INFANTRY]
+	assert(task.active and task.point.distance_to(home) < 5.0 and task.charge_within == INF, "Where they deployed: %s" % task.point)
+	var archers: Commander.Task = mind.tasks[Config.GROUP_ARCHERS]
+	assert(archers.active and archers.point.x < home.x - Config.ARCHER_REAR_OFFSET + 1.0, "The archers stand behind the allied line")
+	assert(mind.role == Commander.ROLE_RESERVE)
+	var reserve: Vector2 = mind.tasks[Config.GROUP_CAVALRY].point
+	assert((reserve - line).dot(home - line) > (home - line).length_squared(), "The reserve waits on the outer flank, away from the player")
+	# The player walks his line forward slowly (300 in 30 s, not going into battle) and holds there: the allies keep
+	# abreast of it, as far across as before.
+	_move_player(battle, Config.GROUP_INFANTRY, Vector2(300, 0))
+	Morale.tick(battle)
+	mind = _decide(battle, Config.COMMAND_ALLY, 40.0)
+	task = mind.tasks[Config.GROUP_INFANTRY]
+	assert(mind.plan == Commander.PLAN_SUPPORT and task.point.distance_to(home + Vector2(300, 0)) < 5.0, "Abreast of the line: %s" % task.point)
+	for tick in 600:
+		Commander.execute(battle, Config.COMMAND_ALLY, DT)
+	for group: Group in allies:
+		assert(group.order != Config.ORDER_CHARGE, "No allied group goes forward alone while the player stands")
+	assert(allies[Config.GROUP_INFANTRY].center.distance_to(home + Vector2(300, 0)) < 5.0)
+
+## Part 6: the allies attack once the player's army goes into battle (a group charges or is bound by the fight), keep
+## attacking AI_CMD_PLAN_HOLD_SECONDS after it stops, then stand again and call off a charge not bound by the fight.
+func _test_support_attack() -> void:
+	var battle := _ally_field()
+	var mind := _decide(battle, Config.COMMAND_ALLY)
+	assert(mind.plan == Commander.PLAN_SUPPORT)
+	var player: Group = battle.groups[Config.COMMAND_PLAYER][Config.GROUP_INFANTRY]
+	player.order = Config.ORDER_CHARGE
+	mind = _decide(battle, Config.COMMAND_ALLY, 11.0)
+	assert(mind.plan == Commander.PLAN_ATTACK and mind.reason == Commander.REASON_FRIEND_GOES, mind.plan)
+	var task: Commander.Task = mind.tasks[Config.GROUP_INFANTRY]
+	assert(task.active and task.charge_within == Config.AI_INFANTRY_CHARGE_DISTANCE, "The allied line marches on the enemy")
+	var allied: Group = battle.groups[Config.COMMAND_ALLY][Config.GROUP_INFANTRY]
+	allied.order = Config.ORDER_CHARGE # As the execution would charge in reach.
+	player.order = Config.ORDER_HOLD
+	mind = _decide(battle, Config.COMMAND_ALLY, 12.0)
+	assert(mind.plan == Commander.PLAN_ATTACK and mind.reason == Commander.REASON_PLAN_KEPT, "Not at once: %s" % mind.reason)
+	mind = _decide(battle, Config.COMMAND_ALLY, 11.0 + Config.AI_CMD_PLAN_HOLD_SECONDS + 0.5)
+	assert(mind.plan == Commander.PLAN_SUPPORT and allied.order == Config.ORDER_HOLD, "The player stands: the allies call off and stand")
+	# Bound by the fight (the assessment of the latest morale check): the player's army is in battle.
+	battle.assessment.commands[Config.COMMAND_PLAYER].groups[Config.GROUP_ARCHERS].engaged = true
+	mind = _decide(battle, Config.COMMAND_ALLY, 20.0)
+	assert(mind.plan == Commander.PLAN_ATTACK and mind.reason == Commander.REASON_FRIEND_GOES)
+	# An allied group bound by the fight is not left, whatever the player does.
+	battle.assessment.commands[Config.COMMAND_PLAYER].groups[Config.GROUP_ARCHERS].engaged = false
+	battle.assessment.commands[Config.COMMAND_ALLY].groups[Config.GROUP_INFANTRY].engaged = true
+	mind = _decide(battle, Config.COMMAND_ALLY, 30.0)
+	assert(mind.plan == Commander.PLAN_ATTACK and mind.reason == Commander.REASON_ENGAGED)
+	# The player's centre closing in on the enemy between two assessments is going too.
+	battle = _ally_field()
+	mind = _decide(battle, Config.COMMAND_ALLY, 10.0)
+	for kind in Config.GROUP_KINDS:
+		_move_player(battle, kind, Vector2(200, 0))
+	Morale.tick(battle)
+	mind = _decide(battle, Config.COMMAND_ALLY, 11.0)
+	assert(mind.plan == Commander.PLAN_ATTACK and mind.friend_going, "His army walks on the enemy: %s" % mind.plan)
+
+## Part 6: the allies fall back with the player's army (his retreat order): every allied group stops, re-forms
+## RETREAT_DISTANCE back and backs; once he gives another order they stop backing and hold their flank again.
+func _test_support_fall_back() -> void:
+	var battle := _ally_field()
+	var mind := _decide(battle, Config.COMMAND_ALLY)
+	var allies: Array = battle.groups[Config.COMMAND_ALLY]
+	var before: Vector2 = allies[Config.GROUP_INFANTRY].centroid()
+	allies[Config.GROUP_CAVALRY].order = Config.ORDER_CHARGE
+	assert(battle.give_order(Config.ORDER_RETREAT, Vector2.ZERO))
+	mind = _decide(battle, Config.COMMAND_ALLY, 11.0)
+	assert(mind.plan == Commander.PLAN_FALL_BACK and mind.reason == Commander.REASON_FRIEND_BACKS)
+	for group: Group in allies:
+		assert(group.backing and group.order == Config.ORDER_HOLD, "Every allied group falls back")
+	var foe := battle.centroid(1)
+	var backed_to: Vector2 = allies[Config.GROUP_INFANTRY].center
+	assert(is_equal_approx(backed_to.distance_to(before), Config.RETREAT_DISTANCE) and backed_to.distance_to(foe) > before.distance_to(foe) + 0.9 * Config.RETREAT_DISTANCE, "Away from the enemy: %s from %s" % [backed_to, before])
+	for task: Commander.Task in mind.tasks:
+		assert(not task.active)
+	var backed: Vector2 = allies[Config.GROUP_INFANTRY].center
+	mind = _decide(battle, Config.COMMAND_ALLY, 11.5)
+	assert(allies[Config.GROUP_INFANTRY].center == backed, "One step back per retreat order, not one per decision")
+	assert(battle.give_order(Config.ORDER_HOLD, battle.groups[Config.COMMAND_PLAYER][Config.GROUP_INFANTRY].centroid()))
+	mind = _decide(battle, Config.COMMAND_ALLY, 12.0)
+	assert(mind.plan == Commander.PLAN_SUPPORT)
+	for group: Group in allies:
+		assert(not group.backing)
+
+## Part 6: once the player's army has no ready man, the allies lead themselves with the scored plans.
+func _test_support_alone() -> void:
+	var battle := _ally_field()
+	var mind := _decide(battle, Config.COMMAND_ALLY)
+	assert(mind.plan == Commander.PLAN_SUPPORT)
+	for group: Group in battle.groups[Config.COMMAND_PLAYER]:
+		for unit: Unit in group.units:
+			unit.dead = true
+	Morale.tick(battle)
+	assert(Commander.friend_of(battle, Config.COMMAND_ALLY) == -1)
+	mind = _decide(battle, Config.COMMAND_ALLY, 11.0)
+	assert(mind.plan in Commander.PLANS, "A plan of their own: %s" % mind.plan)
+
+## Part 6 in a whole battle: the allies follow the enemy's profile (the commander leads them, the reference brain does
+## where the enemy is on it). The player holds: the allied line charges only after his army is in battle. (The native and
+## the GDScript field assessment with allies are compared bit for bit by test_native_morale.gd.)
+func _test_allies_session(catalog: Catalog) -> void:
+	var setup: Setup = load("res://content/scenarios/demo_battle.tres").to_setup()
+	setup.hero_profile.clear()
+	setup.companion_profiles.clear()
+	setup.player_army.assign([{"type": "n1", "n": 16}, {"type": "n2a", "n": 8}, {"type": "n3c", "n": 6}])
+	setup.ally_army.assign([{"type": "n1", "n": 10}, {"type": "n2a", "n": 5}, {"type": "n3c", "n": 3}])
+	setup.enemy_army.assign([{"type": "e1", "n": 26}, {"type": "e2a", "n": 13}, {"type": "e3c", "n": 9}])
+	setup.enemy_ai_profile = Config.AI_PROFILE_COMMANDER
+	var session = Factory.create(setup, catalog, null, null, null, Contacts.create(), Movement.create(), Columns.create())
+	assert(session != null and session._state.has_allies())
+	var state: State = session._state
+	state.mark_gone(session._hero)
+	var engaged_at := -1
+	var allied_charge := -1
+	for tick in 7200:
+		session.step()
+		if engaged_at < 0:
+			var commands: Array = state.assessment.get("commands", [])
+			if not commands.is_empty():
+				for group: Dictionary in commands[Config.COMMAND_PLAYER].groups:
+					if group.engaged: engaged_at = tick
+		if allied_charge < 0 and state.groups[Config.COMMAND_ALLY][Config.GROUP_INFANTRY].order == Config.ORDER_CHARGE:
+			allied_charge = tick
+		if allied_charge >= 0 or session._outcome in [session.Outcome.VICTORY, session.Outcome.DEFEAT]:
+			break
+	var mind = state.commanders[Config.COMMAND_ALLY]
+	assert(mind is Commander.Mind and mind.decisions > 0, "The commander leads the allies under the enemy's commander")
+	assert(engaged_at >= 0 and allied_charge >= engaged_at, "The allied line charges after the player's army is in battle (%d, %d)" % [allied_charge, engaged_at])
+	print("Allies: the player's army in battle at %.1f s, the allied line charges at %.1f s" % [engaged_at * DT, allied_charge * DT])
+	var reference: Setup = load("res://content/scenarios/demo_battle.tres").to_setup()
+	reference.hero_profile.clear()
+	reference.companion_profiles.clear()
+	reference.ally_army.assign([{"type": "n1", "n": 10}])
+	var plain = Factory.create(reference, catalog, null, null, null, Contacts.create())
+	for tick in 200:
+		plain.step()
+	assert(plain._state.commanders[Config.COMMAND_ALLY] == null, "Under the reference enemy the reference brain leads the allies")

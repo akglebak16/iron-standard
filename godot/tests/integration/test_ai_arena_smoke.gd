@@ -47,6 +47,12 @@ func _check_cell(cell: Dictionary) -> void:
 		assert(cell.summary.has("kite"))
 	elif cell.scenario in Arena.PLAYER_HOLDS:
 		assert(run.profiles == [Config.AI_PROFILE_PLAYER, Config.AI_PROFILE_REFERENCE], "The hold side 0 follows player orders")
+		if cell.scenario == "allies":
+			# Stage 1g part 6: side 0 is the player's army and his allies; the report says when the allies charged.
+			assert(run.has("allies") and cell.summary.has("allies") and cell.summary.allies.runs == 1)
+			assert(run.allies.lead is float and run.allies.alone is bool)
+		else:
+			assert(not run.has("allies"))
 	else:
 		assert(run.profiles == [Config.AI_PROFILE_REFERENCE, Config.AI_PROFILE_REFERENCE])
 		assert(run.never_engaged[0] < 1.0 and run.never_engaged[1] < 1.0, "AI against AI fights in %s" % cell.scenario)

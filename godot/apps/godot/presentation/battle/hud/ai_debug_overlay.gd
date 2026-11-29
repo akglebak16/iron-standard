@@ -9,7 +9,7 @@ const SIDE_NAMES := ["Свои", "Враги"]
 const GROUP_NAMES := ["Пехота", "Стрелки", "Конница"]
 const PROFILES := {"": "приказы игрока", "reference": "эталон", "commander": "командир"}
 const PLANS := {"": "—", "deploy": "развёртывание", "advance": "сближение", "engage": "бой", "hold_walls": "держать стены", "sortie": "вылазка",
-	"attack": "атака", "defence": "оборона", "waiting": "ожидание"}
+	"attack": "атака", "defence": "оборона", "waiting": "ожидание", "support": "поддержка", "fall_back": "отход с войском"}
 const MORALE_STATES := ["стойкие", "колеблются", "бегут"] # Config.MORALE_GROUP_STEADY, _WAVERING, _ROUTED.
 const ORDERS := {"hold": "держать", "follow": "за героем", "charge": "в атаку", "back": "отход"}
 const DECISIONS := {"wait": "ждёт", "advance": "идёт вперёд", "stand": "стоит", "charge": "в атаку", "flank": "обход фланга",
@@ -28,7 +28,8 @@ const REASONS := {"deploying": "строится", "squad_in_reach": "отряд
 	"archers_reach": "стоит, где свои стрелки достают", "reserve": "в резерве", "counter": "встречный удар",
 	"weak_edge": "по слабому краю врага", "shooters_bare": "стрелки врага без прикрытия",
 	"flank_threat": "враг грозит флангу или тылу", "shooters_close": "стрелки врага рядом", "target_close": "цель рядом",
-	"shield_wall": "стеной щитов, под стрелами", "wall_out_of_fire": "вышли из-под стрел", "wall_charge": "строй смешался"}
+	"shield_wall": "стеной щитов, под стрелами", "wall_out_of_fire": "вышли из-под стрел", "wall_charge": "строй смешался",
+	"friend_goes": "войско идёт в бой", "friend_stands": "войско стоит", "friend_backs": "войско отходит"}
 ## Cavalry roles of the commander (stage 1g part 4, Commander.ROLE_*).
 const ROLES := {"reserve": "резерв", "flank": "обход", "hunt": "охота на стрелков", "counter": "встречный удар"}
 const MODE_COLORS := {"": Color(0.6, 0.6, 0.6, 0.8), "slot": Color(0.75, 0.82, 0.9, 0.8), "melee": Color(0.95, 0.2, 0.15, 0.9),

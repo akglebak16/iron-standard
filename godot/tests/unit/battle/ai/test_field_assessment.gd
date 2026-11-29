@@ -1,6 +1,7 @@
 extends SceneTree
 ## Field assessment (DESIGN.md 4.1) on synthetic groups: counts, strength with types, center, front, engagement,
-## morale and threat sectors. Classes come from properties, so the troop IDs here are deliberately unusual.
+## morale and threat sectors. Classes come from properties, so the troop IDs here are deliberately unusual. Stage 1g
+## part 6 (#271): the view by command next to the view by side, with and without the player's allies.
 const FieldAssessment = preload("res://core/battle/simulation/ai/field_assessment.gd")
 const State = preload("res://core/battle/model/state.gd")
 const Unit = preload("res://core/battle/model/unit.gd")
@@ -12,6 +13,7 @@ func _initialize() -> void:
 	_test_engaged_and_morale()
 	_test_threat_sectors()
 	_test_read_only()
+	_test_commands()
 	print("Field assessment tests passed")
 	quit(0)
 
@@ -20,9 +22,11 @@ func _battle() -> State:
 	battle.setup_groups()
 	return battle
 
-func _add(battle: State, side: int, kind: int, at: Vector2, troop: String = "zz_test", tier: int = 1) -> Unit:
+func _add(battle: State, side: int, kind: int, at: Vector2, troop: String = "zz_test", tier: int = 1, command := -1) -> Unit:
 	var unit := Unit.new(battle.units.size(), side, at, 100, 0, tier)
 	unit.troop_id = troop
+	if command >= 0:
+		unit.command = command
 	battle.add_grouped_unit(unit, kind)
 	return unit
 
@@ -131,3 +135,43 @@ func _test_read_only() -> void:
 	var after := [battle.motion.positions, battle.motion.real_fields, battle.motion.integer_fields, battle.groups[0][0].center]
 	assert(var_to_str(before) == var_to_str(after), "Assessment never writes the state")
 	assert(FieldAssessment.assess(battle).sides[0].groups[0].count == 3, "Each report is detached")
+
+## Stage 1g part 6 (#271): without allies the view by command is the view by side itself (no extra slot); with them the
+## side view still counts the allies with the player's groups of their kind (the morale check reads it), and the command
+## view keeps the player's, the enemy's and the allied groups apart, each enemy group threatened by both armies.
+func _test_commands() -> void:
+	var plain := _battle()
+	for i in 4: _add(plain, i % 2, Config.GROUP_INFANTRY, Vector2(500 + i * 300, 800))
+	var alone := FieldAssessment.assess(plain)
+	assert(is_same(alone.commands, alone.sides), "Without allies the commands are the sides: nothing more to count")
+	var battle := State.new()
+	battle.setup_groups(1, true)
+	for i in 3: _add(battle, 0, Config.GROUP_INFANTRY, Vector2(500, 800 + i * 20))
+	for i in 2: _add(battle, 0, Config.GROUP_INFANTRY, Vector2(500, 1200 + i * 20), "zz_ally", 1, Config.COMMAND_ALLY)
+	var runner := _add(battle, 0, Config.GROUP_INFANTRY, Vector2(300, 1200), "zz_ally", 1, Config.COMMAND_ALLY)
+	runner.fleeing = true
+	var archer := _add(battle, 0, Config.GROUP_ARCHERS, Vector2(400, 1200), "zz_ally_bow", 1, Config.COMMAND_ALLY)
+	archer.attack_range = 300.0
+	for i in 4: _add(battle, 1, Config.GROUP_INFANTRY, Vector2(800, 1000 + i * 20))
+	for group in battle.groups[1]: group.direction = PI
+	var report := FieldAssessment.assess(battle)
+	assert(report.sides.size() == 2 and report.commands.size() == 3)
+	var merged: Dictionary = report.sides[0].groups[Config.GROUP_INFANTRY]
+	assert(merged.count == 5 and merged.fleeing == 1, "The side view counts the allies with the player's group of their kind")
+	var player: Dictionary = report.commands[Config.COMMAND_PLAYER].groups[Config.GROUP_INFANTRY]
+	var allies: Dictionary = report.commands[Config.COMMAND_ALLY].groups[Config.GROUP_INFANTRY]
+	assert(player.count == 3 and player.fleeing == 0 and allies.count == 2 and allies.fleeing == 1)
+	assert(player.center.is_equal_approx(Vector2(500, 820)) and allies.center.is_equal_approx(Vector2(500, 1210)))
+	assert(report.commands[Config.COMMAND_ALLY].command == Config.COMMAND_ALLY and report.commands[Config.COMMAND_ALLY].side == 0)
+	assert(allies.side == 0 and report.commands[Config.COMMAND_ENEMY].side == 1)
+	assert(report.commands[Config.COMMAND_ALLY].groups[Config.GROUP_ARCHERS].classes[Config.AI_CLASS_ARCHER] == 1)
+	assert(report.commands[Config.COMMAND_PLAYER].groups[Config.GROUP_ARCHERS].count == 0)
+	assert(is_equal_approx(report.sides[0].strength, report.commands[Config.COMMAND_PLAYER].strength + report.commands[Config.COMMAND_ALLY].strength))
+	var enemy: Dictionary = report.commands[Config.COMMAND_ENEMY].groups[Config.GROUP_INFANTRY]
+	assert(enemy.count == 4 and report.sides[1].groups[Config.GROUP_INFANTRY].count == 4)
+	assert(enemy.threat_front > 0.0, "Both armies of the player's side threaten the enemy")
+	# The matchup of two summaries is the matchup row of the assessment, bit for bit.
+	var foe: Dictionary = report.sides[1].groups[Config.GROUP_INFANTRY]
+	assert(FieldAssessment.matchup_of(foe, merged) == foe.matchup[Config.GROUP_INFANTRY])
+	assert(FieldAssessment.matchup_of(merged, foe) == merged.matchup[Config.GROUP_INFANTRY])
+	assert(FieldAssessment.matchup_of(foe, report.commands[Config.COMMAND_PLAYER].groups[Config.GROUP_ARCHERS]) == 0.0, "No group, no matchup")
