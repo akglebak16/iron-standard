@@ -78,6 +78,7 @@ static func resolve_projectiles(battle: State, dt: float, rng: RandomNumberGener
 				index = battle.projectile_index
 				for unit in battle.active_units: hit_radius = maxf(hit_radius, unit.collision_radius + Config.PROJECTILE_HIT_PADDING)
 				break
+	battle.hold_combat_groups(true)
 	for i in range(battle.projectiles.size() - 1, -1, -1):
 		var shot: Dictionary = battle.projectiles[i]
 		shot.time += dt
@@ -109,6 +110,7 @@ static func resolve_projectiles(battle: State, dt: float, rng: RandomNumberGener
 			battle.record_notice(Event.Kind.PROJECTILE_MISSED, {
 				"position": shot.impact, "trajectory": shot.impact - shot.origin, "throwing": shot.get("throwing", false),
 			})
+	battle.hold_combat_groups(false)
 
 ## `range_scale`: the terrain's multiplier of the range (TerrainRules.range_scale), as in AiDecision.plan_into.
 static func _can_shoot(unit: Unit, distance: float, range_scale := 1.0) -> bool:

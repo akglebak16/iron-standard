@@ -121,6 +121,9 @@ var commanders: Array = [null, null, null]
 var _events: Array[Dictionary] = []
 ## ADR-027: the number of each leader bond in the LEADER_BOND column, from 1; 0 is no bond.
 var _bond_numbers := {}
+## hold_combat_groups: the group frames built once for a phase in which only a fallen hero changes orders (the arrows).
+var _groups_held := false
+var _held_frames := PackedFloat64Array()
 
 func contact_geometry() -> Dictionary:
 	var wall_shape := Vector2(wall.x, wall.half_width) if wall != null else Vector2.INF
@@ -576,6 +579,7 @@ func kill(target: Unit, source: Unit = null, rng: RandomNumberGenerator = null, 
 		if not groups.is_empty():
 			for group: Group in groups[0]:
 				group.order = Config.ORDER_CHARGE
+			_drop_held_frames()
 		for unit: Unit in active_units:
 			if unit.side == target.side:
 				unit.morale -= Config.HERO_DOWN_MORALE_LOSS
@@ -643,14 +647,28 @@ func native_charge(attacker: Unit, target: Unit, rng: RandomNumberGenerator) -> 
 		take_combat_records()
 	return dealt
 
+## Builds the group frames of the single calls once while `held` instead of once per hit: the arrow phase changes no
+## group but the orders of a fallen hero, and those drop the held frames (_drop_held_frames). Building them is a third of
+## the cost of one arrow hurt on the native path (#337).
+func hold_combat_groups(held: bool) -> void:
+	_groups_held = held
+	_held_frames = PackedFloat64Array()
+
+func _drop_held_frames() -> void:
+	_held_frames = PackedFloat64Array()
+
 ## What hit_morale_multiplier reads of every group: [charge, formed, direction] per group, command by command.
 func _combat_groups() -> PackedFloat64Array:
+	if _groups_held and not _held_frames.is_empty():
+		return _held_frames
 	var frames := PackedFloat64Array()
 	for command_groups in groups:
 		for group: Group in command_groups:
 			frames.append(float(group.order == Config.ORDER_CHARGE))
 			frames.append(float(group.formed))
 			frames.append(group.direction)
+	if _groups_held:
+		_held_frames = frames
 	return frames
 
 ## A source of a single call from `at` in `call`: [row, present, alive, x, y]; a source out of the columns keeps row -1.
@@ -711,3 +729,4 @@ func take_combat_records(external: Unit = null) -> void:
 		if target.hero and target.side == 0 and not target.companion and not groups.is_empty():
 			for group: Group in groups[0]:
 				group.order = Config.ORDER_CHARGE
+			_drop_held_frames()
