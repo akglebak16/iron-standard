@@ -17,7 +17,12 @@ static func can_hit(attacker: Unit, target: Unit, terrain = null) -> bool:
 		return false
 	return attacker.position.distance_to(target.position) < attacker.collision_radius + target.collision_radius + attacker.melee_reach + Config.CHARGE_EXTRA_REACH
 
+## The reference of the charge; with the native combat kernel (ADR-027) the charge is the kernel's (State.native_charge).
 static func hit(battle: State, attacker: Unit, target: Unit, rng: RandomNumberGenerator) -> int:
+	if battle.native_combat():
+		var dealt := battle.native_charge(attacker, target, rng)
+		if dealt >= 0:
+			return dealt
 	var speed := attacker.velocity.length()
 	attacker.charge_cooldown = Config.CHARGE_COOLDOWN
 	var damage: float = attacker.damage * (Config.CHARGE_BASE_DAMAGE + speed / Config.CHARGE_SPEED_DAMAGE_DIVISOR)

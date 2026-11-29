@@ -46,6 +46,12 @@ static func advance_unit(battle: State, unit: Unit, target: Unit, distance: floa
 	if unit.ai_mode != Config.AI_MODE_UNASSIGNED:
 		_advance_wind(battle, unit, dt, rng)
 
+## ADR-027: the native movement batch resolves blows and swings itself and yields only a shot (part 6b moves it): the
+## shooting branch of advance_unit, after which the kernel goes on with the swing.
+static func shoot_unit(battle: State, unit: Unit, target: Unit, rng: RandomNumberGenerator) -> void:
+	battle.launch_projectile(Combat.shoot(unit, target, rng))
+	unit.attack_cooldown = unit.attack_interval * rng.randf_range(Config.AI_SHOOT_COOLDOWN_MIN, Config.AI_SHOOT_COOLDOWN_MAX)
+
 static func resolve_projectiles(battle: State, dt: float, rng: RandomNumberGenerator, use_spatial: bool = true) -> void:
 	if dt <= 0.0:
 		return

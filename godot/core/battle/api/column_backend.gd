@@ -20,3 +20,14 @@ func field_sums(_columns: RefCounted, _laterals: PackedVector2Array, _loose: Pac
 ## ADR-026, Morale.tick after the group losses: [active side 0, active side 1, notices (row, kind), rallied groups
 ## (command * GROUP_KINDS + kind)], with the morale columns written; empty leaves the check to GDScript.
 func morale_check(_columns: RefCounted, _losses: PackedFloat64Array, _starting: PackedInt64Array, _arena_width: float, _grouped: bool, _cell: float) -> Array: return []
+## ADR-027: the native combat kernel the movement batch resolves blows with, or null: blows then yield to GDScript.
+func combat() -> RefCounted: return null
+## The records of the latest combat calls, [integers, reals] (combat_kernel.hpp, CombatKernel::Record); State parses them.
+func combat_records() -> Array: return []
+## Single calls of the combat kernel (State.hurt, State.kill, Combat.strike, Charge.hit, Block.check); a negative result
+## (false for kill) leaves the rule to GDScript.
+func combat_hurt(_columns: RefCounted, _groups: PackedFloat64Array, _rng: RandomNumberGenerator, _call: PackedFloat64Array) -> int: return -1
+func combat_kill(_columns: RefCounted, _groups: PackedFloat64Array, _rng: RandomNumberGenerator, _call: PackedFloat64Array) -> bool: return false
+func combat_strike(_columns: RefCounted, _groups: PackedFloat64Array, _terrain: Dictionary, _rng: RandomNumberGenerator, _call: PackedFloat64Array) -> int: return -1
+func combat_charge(_columns: RefCounted, _groups: PackedFloat64Array, _terrain: Dictionary, _rng: RandomNumberGenerator, _call: PackedFloat64Array) -> int: return -1
+func combat_block(_columns: RefCounted, _rng: RandomNumberGenerator, _call: PackedFloat64Array) -> int: return -1

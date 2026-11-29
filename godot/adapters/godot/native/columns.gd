@@ -1,7 +1,9 @@
 extends "res://core/battle/api/column_backend.gd"
 const MoraleParameters = preload("res://core/battle/api/morale_parameters.gd")
+const CombatParameters = preload("res://core/battle/api/combat_parameters.gd")
 var _kernel: RefCounted
 var _morale: RefCounted # ADR-026: the native morale check and field assessment pass; null leaves both to GDScript.
+var _combat: RefCounted # ADR-027: the native melee damage, block, charge, hurt and kill; null leaves them to GDScript.
 static func create() -> RefCounted:
 	if not ClassDB.class_exists("IronColumnKernel"): return null
 	var port = new()
@@ -9,6 +11,9 @@ static func create() -> RefCounted:
 	if ClassDB.class_exists("IronMoraleKernel"):
 		port._morale = ClassDB.instantiate("IronMoraleKernel")
 		if not port._morale.configure(MoraleParameters.values()): port._morale = null
+	if ClassDB.class_exists("IronCombatKernel"):
+		port._combat = ClassDB.instantiate("IronCombatKernel")
+		if not port._combat.configure(CombatParameters.values()): port._combat = null
 	return port
 static func _values(columns: RefCounted) -> Array:
 	return [columns.capacity, columns.positions, columns.velocities, columns.real_fields, columns.integer_fields, columns.vector_fields]
@@ -80,3 +85,56 @@ func morale_check(columns: RefCounted, losses: PackedFloat64Array, starting: Pac
 	columns.real_fields = out[4]
 	columns.integer_fields = out[5]
 	return out.slice(0, 4)
+
+func combat() -> RefCounted:
+	return _combat
+
+func combat_records() -> Array:
+	return _combat.take_records() if _combat != null else []
+
+func combat_hurt(columns: RefCounted, groups: PackedFloat64Array, rng: RandomNumberGenerator, call: PackedFloat64Array) -> int:
+	if _combat == null: return -1
+	var out := _written(columns, _combat.hurt.bind(groups, rng, call), false)
+	return out[0] if not out.is_empty() else -1
+
+func combat_kill(columns: RefCounted, groups: PackedFloat64Array, rng: RandomNumberGenerator, call: PackedFloat64Array) -> bool:
+	if _combat == null: return false
+	return not _written(columns, _combat.kill.bind(groups, rng, call), false).is_empty()
+
+func combat_strike(columns: RefCounted, groups: PackedFloat64Array, terrain: Dictionary, rng: RandomNumberGenerator, call: PackedFloat64Array) -> int:
+	if _combat == null: return -1
+	var out := _written(columns, _combat.strike.bind(groups, terrain, rng, call), false)
+	return out[0] if not out.is_empty() else -1
+
+func combat_charge(columns: RefCounted, groups: PackedFloat64Array, terrain: Dictionary, rng: RandomNumberGenerator, call: PackedFloat64Array) -> int:
+	if _combat == null: return -1
+	var out := _written(columns, _combat.charge.bind(groups, terrain, rng, call), true)
+	return out[0] if not out.is_empty() else -1
+
+func combat_block(columns: RefCounted, rng: RandomNumberGenerator, call: PackedFloat64Array) -> int:
+	if _combat == null: return -1
+	return _combat.block(_values(columns), rng, call)
+
+## A single call of the combat kernel that writes columns: a synchronous ownership handoff as in morale_check (#298), of
+## the reals and integers, and with `moving` the positions and velocities too (a charge). Returns the call's result
+## without the columns, or empty on a rejection, which leaves the packet and the RNG untouched: the columns go back.
+func _written(columns: RefCounted, call: Callable, moving: bool) -> Array:
+	var packet := _values(columns)
+	columns.real_fields = PackedFloat64Array()
+	columns.integer_fields = PackedInt64Array()
+	if moving:
+		columns.positions = PackedVector2Array()
+		columns.velocities = PackedVector2Array()
+	var out: Array = call.call(packet)
+	if out.size() != (5 if moving else 3):
+		columns.positions = packet[1]
+		columns.velocities = packet[2]
+		columns.real_fields = packet[3]
+		columns.integer_fields = packet[4]
+		return [] # State then runs the reference rule: a battle without groups, a fighter out of the columns.
+	if moving:
+		columns.positions = out[1]
+		columns.velocities = out[2]
+	columns.real_fields = out[-2]
+	columns.integer_fields = out[-1]
+	return out.slice(0, 1)
