@@ -125,11 +125,10 @@ const DECISION_WALL_DOWN := "wall_down"
 const REASON_SHIELD_WALL := "shield_wall" # Infantry: marches or stands in a shield wall under fire.
 const REASON_WALL_OUT_OF_FIRE := "wall_out_of_fire" # Wall down: out of fire long enough.
 const REASON_WALL_CHARGE := "wall_charge" # Wall down: the charging line went loose.
-# Support (part 6): why the allies attack, stand or fall back; the decisions of their groups.
+# Support (part 6): why the allies attack, stand or fall back (Mind.reason; the allies are not traced).
 const REASON_FRIEND_GOES := "friend_goes" # Plan: the player's army goes into battle or is bound by it.
 const REASON_FRIEND_STANDS := "friend_stands" # Plan: the player's army stands.
 const REASON_FRIEND_BACKS := "friend_backs" # Plan: the player's army falls back.
-const REASON_ON_FLANK := "on_flank" # Group: keeps its place on the open flank of the player's army.
 
 ## A group's task from the latest decision, executed every tick.
 class Task:
