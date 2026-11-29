@@ -12,7 +12,9 @@ extends SceneTree
 ## field before the battle, except in "kite", where he rides a scripted circle in front of the enemy line
 ## and side 0 follows player orders (it holds), as in tests/integration/test_ai_kite.gd. In "hold" and
 ## "hold_archers" (stage 1g, DESIGN.md 4.2.1) side 0 follows player orders too and stands where it deployed, the
-## hero gone: the second profile attacks a standing line with archers. These are not mirrored.
+## hero gone: the second profile attacks a standing line with archers. These are not mirrored. In "allies" (stage 1g
+## part 6, #271) side 0 is the player's army (three fifths, standing like in "hold") and his allies (two fifths, #243),
+## who follow the second profile as in the game: the arena measures whether they go forward alone while he stands.
 const Loader = preload("res://adapters/content/catalog_loader.gd")
 const Catalog = preload("res://core/troops/data/catalog.gd")
 const Factory = preload("res://core/battle/application/factory.gd")
@@ -29,10 +31,11 @@ const Combat = preload("res://core/battle/rules/combat.gd")
 const FieldAssessment = preload("res://core/battle/simulation/ai/field_assessment.gd")
 const Templates = preload("res://core/battle/data/terrain_templates.gd")
 
-const VERSION := 10 # 2: volley metrics. 3: stage 1v doctrine metrics. 4: stage 1b morale metrics. 5: contact time, stuck (TERRAIN Р0). 6: terrain rules (Р1а): undrawn templates, wins by side in the table. 7: shooters on high ground (Р3). 8: hold scenarios and the time under fire before the first melee contact (1g; the number stayed 7 by mistake). 9: the first blow of the cavalry, on whom and when, and its first blow on shooters (1g part 4). 10: arrows on shield bearers and the shield wall, by profile (1g part 5).
-const SCENARIOS := ["mixed", "infantry_cavalry", "archers", "siege", "kite", "spears", "equal", "hold", "hold_archers"]
+const VERSION := 11 # 2: volley metrics. 3: stage 1v doctrine metrics. 4: stage 1b morale metrics. 5: contact time, stuck (TERRAIN Р0). 6: terrain rules (Р1а): undrawn templates, wins by side in the table. 7: shooters on high ground (Р3). 8: hold scenarios and the time under fire before the first melee contact (1g; the number stayed 7 by mistake). 9: the first blow of the cavalry, on whom and when, and its first blow on shooters (1g part 4). 10: arrows on shield bearers and the shield wall, by profile (1g part 5). 11: the "allies" scenario and its metrics (1g part 6).
+const SCENARIOS := ["mixed", "infantry_cavalry", "archers", "siege", "kite", "spears", "equal", "hold", "hold_archers", "allies"]
 # Side 0 follows player orders: it stands where it deployed, the hero has left; side 1 plays the second profile.
-const PLAYER_HOLDS := ["kite", "hold", "hold_archers"]
+const PLAYER_HOLDS := ["kite", "hold", "hold_archers", "allies"]
+const ALLY_SHARE := 0.4 # "allies": the allies' share of side 0.
 const SIZES := [100, 500, 1000]
 const TICK_SECONDS := 1.0 / 60.0
 const SAMPLE_TICKS := 30 # Idle sampling every 0.5 s.
@@ -147,6 +150,10 @@ static func setup_for(scenario: String, size: int, seed: int, profiles: Array, s
 	setup.player_ai_profile = profiles[1 if swapped else 0]
 	setup.enemy_ai_profile = profiles[0 if swapped else 1]
 	setup.terrain = Templates.sample(str(options_terrain)) if scenario != "siege" else {}
+	if scenario == "allies":
+		var allied := roundi(size * ALLY_SHARE)
+		setup.player_army.assign(_mixed(size - allied, "n"))
+		setup.ally_army.assign(_mixed(allied, "n"))
 	if scenario in PLAYER_HOLDS:
 		setup.player_ai_profile = Config.AI_PROFILE_PLAYER
 		setup.enemy_ai_profile = profiles[1]
@@ -163,7 +170,7 @@ static func _armies(scenario: String, size: int) -> Array:
 			# hold_archers (stage 1g): the kite army without the hero holds its ground against foot without bows.
 			var foot := size / 2
 			return [[{"type": "n1", "n": foot}, {"type": "n2a", "n": size - foot}], [{"type": "e1", "n": size}]]
-		"equal", "hold":
+		"equal", "hold", "allies":
 			# hold (stage 1g): the same army as in "equal", side 0 holds its ground against the AI.
 			# TERRAIN.md 8 (stage Р1а): the same mixed army on both sides, so the wins by side measure the ground alone.
 			var army := [{"type": "n1", "n": size / 2}, {"type": "n2a", "n": size / 3}, {"type": "n3c", "n": size - size / 2 - size / 3}]
@@ -175,11 +182,13 @@ static func _armies(scenario: String, size: int) -> Array:
 			var riders := size / 2
 			return [[{"type": "n1", "n": size - spears - bows}, {"type": "n2s", "n": spears}, {"type": "n2a", "n": bows}],
 				[{"type": "e3c", "n": riders}, {"type": "e1", "n": size - riders}]]
+	return [_mixed(size, "n"), _mixed(size, "e")]
+
+## Half infantry, a third archers, the rest cavalry, of the n* or e* troops.
+static func _mixed(size: int, troops: String) -> Array:
 	var infantry := size / 2
 	var archers := size / 3
-	var cavalry := size - infantry - archers
-	return [[{"type": "n1", "n": infantry}, {"type": "n2a", "n": archers}, {"type": "n3c", "n": cavalry}],
-		[{"type": "e1", "n": infantry}, {"type": "e2a", "n": archers}, {"type": "e3c", "n": cavalry}]]
+	return [{"type": troops + "1", "n": infantry}, {"type": troops + "2a", "n": archers}, {"type": troops + "3c", "n": size - infantry - archers}]
 
 ## One battle to the decision or to max_seconds. Metrics only read the state and the events.
 static func run_battle(scenario: String, size: int, seed: int, options: Dictionary, catalog: Catalog, swapped: bool = false) -> Dictionary:
@@ -226,6 +235,7 @@ static func run_battle(scenario: String, size: int, seed: int, options: Dictiona
 	var stuck := {}
 	var high_samples := [0, 0]
 	var shooter_samples := [0, 0]
+	var allies := ally_tracker(state)
 	var started := Time.get_ticks_msec()
 	var tick := 0
 	while tick < max_ticks:
@@ -247,6 +257,7 @@ static func run_battle(scenario: String, size: int, seed: int, options: Dictiona
 			if event.kind in [Event.Kind.HIT, Event.Kind.BLOCK, Event.Kind.DOWN] and event.attack == Event.Attack.PROJECTILE:
 				track_shields(shields, morale, state, event, contact_at < 0.0)
 		advance_volleys(volleys, tick)
+		if not allies.is_empty(): track_allies(allies, state, tick)
 		if tick % SAMPLE_TICKS == 0 and decided_at < 0.0:
 			_sample_idle(state, engaged, idle_samples, unit_samples, doctrine_samples)
 			sample_stuck(state, progress, stuck, tick * TICK_SECONDS)
@@ -302,10 +313,54 @@ static func run_battle(scenario: String, size: int, seed: int, options: Dictiona
 	result.morale = morale_report(morale)
 	result.cavalry = riders.duplicate(true)
 	result.shields = shields.duplicate(true)
+	if not allies.is_empty(): result.allies = ally_report(allies)
 	if kite:
 		result.kite = {"chase_share": float(chased_long.size()) / maxi(1, initial[1]),
 			"reached_archers_seconds": reached_archers}
 	return result
+
+## The player's allies (stage 1g part 6, #271), read from the state only: when the player's army is first bound by the
+## fight (a group of it in the field assessment of the latest morale check), when an allied group and the allied line
+## first charge, and how far ahead of the player's men the allied men stood towards the enemy before his army was in
+## battle (the greatest lead of their mean position along the line between the two armies' first positions, sampled
+## every SAMPLE_TICKS). "alone": the allied line charged before the player's army was in battle. Empty without allies.
+static func ally_tracker(state) -> Dictionary:
+	if not state.has_allies(): return {}
+	var axis: Vector2 = state.centroid(1) - state.centroid(0)
+	return {"axis": axis.normalized() if axis.length_squared() > 0.0 else Vector2.RIGHT, "engaged_at": -1, "charge_at": -1,
+		"line_charge_at": -1, "lead": -INF, "lead_samples": 0}
+
+static func track_allies(tracker: Dictionary, state, tick: int) -> void:
+	var allied: Array = state.groups[Config.COMMAND_ALLY]
+	if tracker.charge_at < 0:
+		for group in allied:
+			if group.order == Config.ORDER_CHARGE: tracker.charge_at = tick
+	if tracker.line_charge_at < 0 and allied[Config.GROUP_INFANTRY].order == Config.ORDER_CHARGE:
+		tracker.line_charge_at = tick
+	if tracker.engaged_at < 0:
+		var commands: Array = state.assessment.get("commands", [])
+		if commands.size() > Config.COMMAND_ALLY:
+			for group in commands[Config.COMMAND_PLAYER].groups:
+				if group.engaged: tracker.engaged_at = tick
+	if tracker.engaged_at < 0 and tick % SAMPLE_TICKS == 0:
+		var sums := [Vector2.ZERO, Vector2.ZERO]
+		var counts := [0, 0]
+		for unit in state.active_units:
+			if unit.dead or unit.gone or unit.fleeing or unit.hero or unit.side != 0: continue
+			var index := 1 if unit.command == Config.COMMAND_ALLY else 0
+			sums[index] += unit.position
+			counts[index] += 1
+		if counts[0] > 0 and counts[1] > 0:
+			tracker.lead = maxf(tracker.lead, (sums[1] / counts[1] - sums[0] / counts[0]).dot(tracker.axis))
+			tracker.lead_samples += 1
+
+static func ally_report(tracker: Dictionary) -> Dictionary:
+	var seconds := func(at: int) -> float: return at * TICK_SECONDS if at >= 0 else -1.0
+	var engaged: int = tracker.engaged_at
+	var line: int = tracker.line_charge_at
+	return {"engaged_seconds": seconds.call(engaged), "charge_seconds": seconds.call(tracker.charge_at),
+		"line_charge_seconds": seconds.call(line), "lead": tracker.lead if tracker.lead_samples > 0 else 0.0,
+		"alone": line >= 0 and (engaged < 0 or line < engaged)}
 
 ## Volley metrics (DESIGN.md 4.4, stage 1a-archers), read from SHOT events and the state only. A shot aims at
 ## the shooter's current target. It is "doomed" when arrows already in flight to that target are expected to kill
@@ -670,7 +725,19 @@ static func summarize(runs: Array[Dictionary]) -> Dictionary:
 	var shield_sums := {}
 	for key in shield_keys: shield_sums[key] = [0.0, 0.0]
 	var shield_runs := 0
+	# Allies (stage 1g part 6): mean times over the battles where they happened, the mean and the worst lead, alone count.
+	var ally := {"runs": 0, "alone": 0, "lead": 0.0, "worst_lead": -INF, "engaged": [0.0, 0], "charge": [0.0, 0], "line_charge": [0.0, 0]}
 	for run in runs:
+		if run.has("allies"):
+			var a: Dictionary = run.allies
+			ally.runs += 1
+			ally.alone += int(bool(a.alone))
+			ally.lead += float(a.lead)
+			ally.worst_lead = maxf(ally.worst_lead, float(a.lead))
+			for key in ["engaged", "charge", "line_charge"]:
+				if float(a[key + "_seconds"]) >= 0.0:
+					ally[key][0] += float(a[key + "_seconds"])
+					ally[key][1] += 1
 		if run.has("shields"):
 			shield_runs += 1
 			var profile_side := [1, 0] if run.swapped and run.scenario != "kite" else [0, 1]
@@ -760,6 +827,12 @@ static func summarize(runs: Array[Dictionary]) -> Dictionary:
 			if cavalry.struck[side] > 0: riders.first_seconds[side] = cavalry.first_seconds[side] / cavalry.struck[side]
 			if cavalry.on_shooters[side] > 0: riders.shooters_seconds[side] = cavalry.shooters_seconds[side] / cavalry.on_shooters[side]
 		summary.cavalry = riders
+	if ally.runs > 0:
+		var allied := {"runs": ally.runs, "alone": ally.alone, "lead": ally.lead / ally.runs, "worst_lead": ally.worst_lead}
+		for key in ["engaged", "charge", "line_charge"]:
+			allied[key + "_seconds"] = ally[key][0] / ally[key][1] if ally[key][1] > 0 else -1.0
+			allied[key + "_runs"] = ally[key][1]
+		summary.allies = allied
 	if shield_runs > 0:
 		var shield := {"runs": shield_runs}
 		for key in shield_keys: shield[key] = [shield_sums[key][0] / shield_runs, shield_sums[key][1] / shield_runs]
@@ -793,6 +866,9 @@ static func table(report: Dictionary) -> String:
 		if s.has("shields") and (s.shields.arrows[0] > 0.0 or s.shields.arrows[1] > 0.0):
 			var w: Dictionary = s.shields
 			lines.append("  shields A/B: arrows %.0f/%.0f, held %.2f/%.2f, killed %.1f/%.1f; before contact arrows %.0f/%.0f, killed %.1f/%.1f; wall %.1f/%.1f s" % [w.arrows[0], w.arrows[1], w.blocked[0] / maxf(w.arrows[0], 1.0), w.blocked[1] / maxf(w.arrows[1], 1.0), w.killed[0], w.killed[1], w.arrows_before[0], w.arrows_before[1], w.killed_before[0], w.killed_before[1], w.wall_seconds[0], w.wall_seconds[1]])
+		if s.has("allies"):
+			var a: Dictionary = s.allies
+			lines.append("  allies: player's army in battle %.1f s (%d runs), allied charge %.1f s, line charge %.1f s (%d runs), alone %d/%d, lead %.0f (worst %.0f)" % [a.engaged_seconds, a.engaged_runs, a.charge_seconds, a.line_charge_seconds, a.line_charge_runs, a.alone, a.runs, a.lead, a.worst_lead])
 		if s.has("volleys"):
 			var v: Dictionary = s.volleys
 			lines.append("  volleys: first %.0f shots -> %.1f targets, %.1f targets per volley, %.1f shots per target, doomed %.3f, dead %.3f" % [v.first_volley_shots, v.first_volley_targets, v.targets_per_volley, v.shots_per_target, v.doomed_share, v.dead_share])

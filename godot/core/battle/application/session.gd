@@ -139,7 +139,7 @@ func advance(dt: float) -> void:
 	if _brains[0] != null:
 		_brains[0].enemy_step(_state, 0, _elapsed_seconds, dt)
 	if _state.has_allies():
-		Tactics.enemy_step(_state, Config.COMMAND_ALLY, _elapsed_seconds, dt) # the allies' own commander (#243)
+		_ally_brain().enemy_step(_state, Config.COMMAND_ALLY, _elapsed_seconds, dt) # the allies' own commander (#243)
 	Tactics.follow_hero(_state, _hero)
 	SquadDoctrine.step(_state, dt, _brains[0] != null, _brains[1] != null)
 	Tactics.relayout(_state, dt)
@@ -192,6 +192,12 @@ func ai_debug_snapshot() -> Dictionary:
 
 func ai_profiles() -> Array[String]:
 	return _ai_profiles.duplicate()
+
+## The allies' brain (#243; stage 1g part 6, DESIGN.md 4.2.9): the enemy's profile, one level of the battle AI for all
+## of it. The reference brain where the enemy follows player orders, and in a siege: the commander has no siege plans
+## before stage 1d. The commander leads the allies with its support plan, beside the player's army.
+func _ally_brain() -> Script:
+	return _brains[1] if _brains[1] != null and _state.wall == null else Tactics
 
 func _refresh_assessment() -> void:
 	_assessment = FieldAssessment.assess(_state)

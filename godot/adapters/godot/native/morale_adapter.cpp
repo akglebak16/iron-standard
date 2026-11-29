@@ -98,8 +98,10 @@ public:
     PackedInt64Array integers;
     if (!bind(columns, positions, reals, integers))
       return out;
-    const int slots = 2 * kernel.kinds();
-    if (laterals.size() != slots || loose.size() != slots)
+    // By side (2 * GROUP_KINDS), or by side and then by command in a battle with allies (#271).
+    const int slots = int(laterals.size());
+    if ((slots != 2 * kernel.kinds() && slots != (2 + iron::battle::MoraleKernel::COMMANDS) * kernel.kinds()) ||
+        loose.size() != slots)
       return out;
     iron::battle::TerrainGrid grid;
     if (!cover.is_empty()) {
@@ -116,7 +118,7 @@ public:
     kernel.integers = const_cast<int64_t *>(integers.ptr());
     kernel.terrain = grid;
     out.resize(int64_t(slots) * kernel.sum_fields());
-    kernel.assess(reinterpret_cast<const iron::Vec2 *>(laterals.ptr()), loose.ptr(), out.ptrw());
+    kernel.assess(reinterpret_cast<const iron::Vec2 *>(laterals.ptr()), loose.ptr(), slots, out.ptrw());
     release();
     return out;
   }
