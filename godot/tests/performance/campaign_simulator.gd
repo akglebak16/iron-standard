@@ -76,6 +76,7 @@ var _edge := {"party_hours": 0, "streaks": 0, "max_streak": 0, "by_kind": {}}
 var _flees := {"count": 0, "into_more_threat": 0, "dest_ratio_sum": 0.0, "safe_better": 0, "safe_ratio_sum": 0.0, "measured": 0}
 var _threat_cost := {"samples": 0, "usec": 0, "sources": 0, "cells": 0}
 var _goal_steps := {}   # kind -> goal ("" = none) -> party-steps
+var _help_steps := {"assist_own": 0, "assist_other": 0, "rescue_own": 0, "rescue_other": 0}  # #314: lord-steps on the way
 var _burnt := {}        # settlement id -> was burning at the last hour
 var _burns := 0         # villages set on fire (by the dead or by raids)
 var _ops_log: Array = [] # every operation event with its day
@@ -181,6 +182,30 @@ func _snapshot_parties() -> void:
 		_party_last[p.id] = {"state": p.state, "goal": _goal(p), "prev_state": "", "prev_step": -1000}
 		_party_stats[p.id] = {"kind": p.kind, "fac": p.fac, "steps": 0, "state": 0, "goal": 0, "flip": 0}
 
+## #314: a lord or vassal on the way to help: to a fight where its state is on the side it would join ("own"), or not (the
+## enemy of my enemy); to the call of its own state or of another.
+func _note_help_step(p: Dictionary, g: String) -> void:
+	var other := false
+	if g == "rescue":
+		var c: Dictionary = world.roster.party_by_id(p.get("gid"))
+		other = not c.is_empty() and c.fac != p.fac
+	else:
+		var sk: Dictionary = world.skirmish.fight_of({"fight": p.get("gid")})
+		if not sk.is_empty():
+			other = true
+			for side in world.skirmish.sides(sk):
+				var mine := false
+				var clean := true
+				for q in side:
+					if q.fac == p.fac:
+						mine = true
+					if world.roster.hostile(p, q):
+						clean = false
+				if mine and clean:
+					other = false
+	var k := g + ("_other" if other else "_own")
+	_help_steps[k] = int(_help_steps[k]) + 1
+
 ## After every world step (0.2 h): goal and state changes per party, flights.
 func observe_step() -> void:
 	steps += 1
@@ -199,6 +224,8 @@ func observe_step() -> void:
 		var g := "army" if p.get("army", false) else ("inside" if p.hide else String(p.get("goal", "")))
 		by_goal[g] = int(by_goal.get(g, 0)) + 1
 		_goal_steps[p.kind] = by_goal
+		if (g == "assist" or g == "rescue") and Rules.is_noble(p) and p.get("fight") == null:
+			_note_help_step(p, g)
 		var goal := _goal(p)
 		if goal != last.goal:
 			st.goal += 1
@@ -227,7 +254,15 @@ func _observe_fight_starts() -> void:
 			start[int(id)] = 0
 		for id in f.B:
 			start[int(id)] = 1
-		_fights[int(f.id)] = {"t0": steps, "start": start, "could": {}, "joined": {}, "size": start.size()}
+		# #314: the states of the lords and vassals on each side, to tell an own helper from the enemy of my enemy
+		var facs := [{}, {}]
+		for id in start:
+			var q: Dictionary = world.roster.party_by_id(id)
+			if not q.is_empty() and Rules.is_noble(q):
+				facs[int(start[id])][q.fac] = true
+		var mixed: bool = facs[0].size() > 1 or facs[1].size() > 1
+		_fights[int(f.id)] = {"t0": steps, "start": start, "could": {}, "joined": {}, "size": start.size(), "facs": facs,
+			"start_mixed": mixed, "mixed": mixed, "jkind": {}}
 
 ## Caravans that left the map: at their destination they arrived, anywhere else they were taken (#315: with an own lord
 ## or vassal at hand, or during a danger episode). Every step a caravan on the map counts as guarded when a free own lord or
@@ -236,11 +271,16 @@ func _observe_fight_starts() -> void:
 func _observe_caravans() -> void:
 	var now := {}
 	var hunted := {}  # party id -> strength of its hunters
+	var hunters := {}  # party id -> its hunters (#314)
 	var nobles: Array = []
 	var cars: Array = []
 	for p in world.roster.parties:
 		if p.state == "hunt" and p.get("tid") != null:
 			hunted[p.tid] = float(hunted.get(p.tid, 0.0)) + world.roster.strength_of(p)
+			if hunters.has(p.tid):
+				hunters[p.tid].append(p)
+			else:
+				hunters[p.tid] = [p]
 		if p.kind == "caravan":
 			cars.append(p)
 		elif Rules.is_noble(p) and not p.hide and p.get("fight") == null and not p.get("lock", false) and not p.get("army", false):
@@ -274,7 +314,7 @@ func _observe_caravans() -> void:
 				if guard:
 					_caravan_time.threat_guarded += 1
 		_caravans[id] = {"x": float(p.x), "y": float(p.y), "sid": p.get("sid"), "guard": guard}
-		_observe_caravan_danger(p, hunted, nobles, own, felt)
+		_observe_caravan_danger(p, hunted, nobles, own, felt, hunters.get(p.id, []))
 	for id in _caravans.keys():
 		if now.has(id):
 			continue
@@ -298,7 +338,7 @@ func _observe_caravans() -> void:
 ## vassal stood within HELP_RADIUS and together with the caravan was at least as strong as the danger (the hunters, else the
 ## outlaws felt on the threat map), whether one came within JOIN_RADIUS, and whether the caravan was lost. An episode ends
 ## after a quiet hour or with the caravan.
-func _observe_caravan_danger(p: Dictionary, hunted: Dictionary, nobles: Array, own: float, felt: float) -> void:
+func _observe_caravan_danger(p: Dictionary, hunted: Dictionary, nobles: Array, own: float, felt: float, by: Array = []) -> void:
 	var id := int(p.id)
 	var danger: bool = hunted.has(p.id) or p.state == "flee"
 	var e: Variant = _cdanger.get(id)
@@ -307,6 +347,8 @@ func _observe_caravan_danger(p: Dictionary, hunted: Dictionary, nobles: Array, o
 			if o.fac == p.fac and Vector2(o.x - p.x, o.y - p.y).length() <= JOIN_RADIUS:
 				e.met = true
 				break
+		if not e.get("met_other", false) and not by.is_empty() and _foreign_helper_at(p, by, nobles):
+			e.met_other = true
 		e.quiet = 0 if danger else int(e.quiet) + 1
 		if int(e.quiet) >= 5:
 			_end_cdanger(id)
@@ -319,7 +361,7 @@ func _observe_caravan_danger(p: Dictionary, hunted: Dictionary, nobles: Array, o
 		if o.fac == p.fac and Vector2(o.x - p.x, o.y - p.y).length() <= HELP_RADIUS and own + world.roster.strength_of(o) >= foe:
 			near = true
 			break
-	_cdanger[id] = {"t0": steps, "foe": foe, "own": own, "near": near, "met": false, "quiet": 0, "chased": hunted.has(p.id), "lost": false}
+	_cdanger[id] = {"t0": steps, "foe": foe, "own": own, "near": near, "met": false, "quiet": 0, "chased": hunted.has(p.id), "lost": false, "met_other": false}
 
 func _end_cdanger(id: int) -> void:
 	var e: Dictionary = _cdanger[id]
@@ -338,7 +380,7 @@ func _caravan_summary() -> Dictionary:
 		"caravan_threat_share": float(_caravan_time.threat) / maxf(1.0, _caravan_time.sampled),
 		"caravan_threat_guarded_share": float(_caravan_time.threat_guarded) / maxf(1.0, _caravan_time.threat),
 		"cdanger": _cdanger_log.size(), "cdanger_chased": 0, "cdanger_near": 0, "cdanger_met": 0, "cdanger_near_met": 0,
-		"cdanger_lost": 0, "cdanger_near_lost": 0, "cdanger_met_lost": 0}
+		"cdanger_lost": 0, "cdanger_near_lost": 0, "cdanger_met_lost": 0, "cdanger_met_other": 0}
 	for e in _cdanger_log:
 		if e.chased:
 			out.cdanger_chased += 1
@@ -354,6 +396,9 @@ func _caravan_summary() -> Dictionary:
 				out.cdanger_near_lost += 1
 		if e.lost:
 			out.cdanger_lost += 1
+		if e.get("met_other", false):
+			out.cdanger_met_other += 1
+	out.cdanger_met_other_rate = float(out.cdanger_met_other) / maxf(1.0, out.cdanger_chased)
 	out.cdanger_met_rate = float(out.cdanger_met) / maxf(1.0, _cdanger_log.size())
 	out.cdanger_near_met_rate = float(out.cdanger_near_met) / maxf(1.0, out.cdanger_near)
 	out.cdanger_lost_rate = float(out.cdanger_lost) / maxf(1.0, _cdanger_log.size())
@@ -722,6 +767,10 @@ func _observe_fights() -> void:
 					rec.joined[int(q.id)] = side
 					if q.get("army", false):
 						rec.army = int(rec.get("army", 0)) + 1
+					if Rules.is_noble(q) and rec.has("facs"):
+						rec.jkind[int(q.id)] = "own" if rec.facs[side].has(q.fac) else "other"
+						rec.facs[side][q.fac] = true
+						rec.mixed = rec.mixed or rec.facs[side].size() > 1
 		if sides[0].is_empty() or sides[1].is_empty():
 			continue
 		if not rec.has("s0"):
@@ -785,6 +834,10 @@ func _close_fight(id: int) -> void:
 		if not p.is_empty() and p.get("state") != "flee" and p.get("fight") == null:
 			standing[int(members[pid])] += 1
 	rec.winner = 0 if standing[0] > 0 and standing[1] == 0 else (1 if standing[1] > 0 and standing[0] == 0 else -1)
+	rec.jlost = {}
+	for pid in rec.get("jkind", {}):
+		if world.roster.party_by_id(pid).is_empty():
+			rec.jlost[pid] = true  # a lord or vassal that joined and fell with the fight (#314)
 	_fight_log.append(rec)
 	for pid in _danger.keys():
 		var e: Dictionary = _danger[pid]
@@ -800,10 +853,15 @@ func _close_fight(id: int) -> void:
 ## without danger), lost (the party is gone) or caught (a fight; its outcome is taken when the fight closes).
 func _observe_danger() -> void:
 	var hunted := {}  # party id -> strength of its hunters
+	var hunters := {}  # party id -> its hunters (#314)
 	var nobles: Array = []
 	for p in world.roster.parties:
 		if p.state == "hunt" and p.get("tid") != null:
 			hunted[p.tid] = float(hunted.get(p.tid, 0.0)) + world.roster.strength_of(p)
+			if hunters.has(p.tid):
+				hunters[p.tid].append(p)
+			else:
+				hunters[p.tid] = [p]
 		if Rules.is_noble(p) and not p.hide:
 			nobles.append(p)
 	var by_id := {}
@@ -829,6 +887,8 @@ func _observe_danger() -> void:
 			if o.fac == p.fac and not is_same(o, p) and o.get("fight") == null and Vector2(o.x - p.x, o.y - p.y).length() <= JOIN_RADIUS:
 				e.met = true
 				break
+		if not e.get("met_other", false) and hunters.has(p.id) and _foreign_helper_at(p, hunters[p.id], nobles):
+			e.met_other = true
 	for p in nobles:
 		if p.get("fight") != null or p.get("lock", false) or p.get("army", false):
 			continue
@@ -853,7 +913,23 @@ func _observe_danger() -> void:
 				near = true
 				break
 		_danger[int(p.id)] = {"fac": p.fac, "t0": steps, "foe": foe, "own": own, "near": near, "met": false, "quiet": 0,
-			"fight": null, "side": -1, "helped": false, "lost": false, "chased": hunted.has(p.id)}
+			"fight": null, "side": -1, "helped": false, "lost": false, "chased": hunted.has(p.id), "met_other": false}
+
+## Whether a free lord or vassal of another state that would take the side of `p` against its hunters (hostile to one of them,
+## not to p, the rule of world_skirmish — written out here so the observer runs on code without it) is within JOIN_RADIUS. A
+## caravan is not helped by a state at war with its own (#314).
+func _foreign_helper_at(p: Dictionary, hunters: Array, nobles: Array) -> bool:
+	for o in nobles:
+		if o.fac == p.fac or o.get("fight") != null or o.get("lock", false) or o.get("army", false) or o.hide:
+			continue
+		if Vector2(o.x - p.x, o.y - p.y).length() > JOIN_RADIUS or world.roster.hostile(o, p):
+			continue
+		if p.kind == "caravan" and Rules.at_war(o.fac, p.fac, world.wars.wars):
+			continue
+		for h in hunters:
+			if world.roster.hostile(o, h):
+				return true
+	return false
 
 func _end_danger(pid: int) -> void:
 	var e: Dictionary = _danger[pid]
@@ -865,12 +941,14 @@ func _end_danger(pid: int) -> void:
 func _danger_summary() -> Dictionary:
 	for pid in _danger.keys():
 		_end_danger(pid)
-	var out := {"danger": _danger_log.size(), "danger_chased": 0, "danger_near": 0, "danger_near_met": 0, "danger_caught": 0,
+	var out := {"danger": _danger_log.size(), "danger_chased": 0, "danger_met_other": 0, "danger_near": 0, "danger_near_met": 0, "danger_caught": 0,
 		"danger_caught_helped": 0, "danger_lost": 0, "danger_near_lost": 0, "danger_hours_mean": 0.0}
 	for e in _danger_log:
 		out.danger_hours_mean += float(e.hours)
 		if e.chased:
 			out.danger_chased += 1
+		if e.get("met_other", false):
+			out.danger_met_other += 1
 		if e.near:
 			out.danger_near += 1
 			if e.met:
@@ -885,6 +963,7 @@ func _danger_summary() -> Dictionary:
 			out.danger_lost += 1
 	out.danger_hours_mean /= maxf(1.0, _danger_log.size())
 	out.danger_near_met_rate = float(out.danger_near_met) / maxf(1.0, out.danger_near)
+	out.danger_met_other_rate = float(out.danger_met_other) / maxf(1.0, out.danger_chased)
 	out.danger_near_lost_rate = float(out.danger_near_lost) / maxf(1.0, out.danger_near)
 	out.danger_caught_helped_rate = float(out.danger_caught_helped) / maxf(1.0, out.danger_caught)
 	out.danger_lost_rate = float(out.danger_lost) / maxf(1.0, _danger_log.size())
@@ -895,7 +974,7 @@ func _help_summary() -> Dictionary:
 	for id in _fights.keys():
 		_close_fight(id)
 	var out := {"fights": _fight_log.size(), "fights_own_near": 0, "fights_own_near_far": 0, "fight_hours_mean": 0.0, "fight_size_mean": 0.0,
-		"joined": 0, "joined_far": 0, "joined_army": 0, "far_feasible_own": 0, "helped_far_own": 0, "timely_own": 0, "helped_timely_own": 0, "needed_own": 0, "helped_needed_own": 0}
+		"joined": 0, "joined_far": 0, "joined_army": 0, "far_feasible_own": 0, "helped_far_own": 0, "timely_own": 0, "helped_timely_own": 0, "needed_own": 0, "helped_needed_own": 0, "far_feasible_other": 0, "helped_far_other": 0, "timely_other": 0, "helped_timely_other": 0}
 	for k in ["own", "other", "bandit", "dead", "party"]:
 		out["could_" + k] = 0
 		out["feasible_" + k] = 0
@@ -921,6 +1000,15 @@ func _help_summary() -> Dictionary:
 				out["feasible_" + k] += 1
 				if helped:
 					out["helped_feasible_" + k] += 1
+			if k == "other":
+				if c.far and c.feasible:
+					out.far_feasible_other += 1
+					if helped:
+						out.helped_far_other += 1
+				if c.get("timely", false):
+					out.timely_other += 1
+					if helped:
+						out.helped_timely_other += 1
 			if k == "own":
 				own = true
 				if c.far and c.feasible:
@@ -962,6 +1050,27 @@ func _help_summary() -> Dictionary:
 			if won:
 				out.weak_joined_won += 1
 	out.fight_size_end_mean /= maxf(1.0, _fight_log.size())
+	# #314: fights that start with more than the two that met, sides with lords of several states, and the lords and vassals
+	# that joined: of a state already on that side ("own") or not (the enemy of my enemy), and how many of them fell there
+	for k in ["fights_start_many", "fights_start_mixed", "fights_mixed", "joined_own_nobles", "joined_other_nobles", "joined_own_lost", "joined_other_lost"]:
+		out[k] = 0
+	for rec in _fight_log:
+		if int(rec.size) > 2:
+			out.fights_start_many += 1
+		if rec.get("start_mixed", false):
+			out.fights_start_mixed += 1
+		if rec.get("mixed", false):
+			out.fights_mixed += 1
+		for pid in rec.get("jkind", {}):
+			var k := String(rec.jkind[pid])
+			out["joined_%s_nobles" % k] += 1
+			if rec.get("jlost", {}).has(pid):
+				out["joined_%s_lost" % k] += 1
+	out.help_rate_timely_other = float(out.helped_timely_other) / maxf(1.0, out.timely_other)
+	for k in _help_steps:
+		out["steps_" + k] = int(_help_steps[k])
+	out.joined_own_lost_rate = float(out.joined_own_lost) / maxf(1.0, out.joined_own_nobles)
+	out.joined_other_lost_rate = float(out.joined_other_lost) / maxf(1.0, out.joined_other_nobles)
 	out.weak_won_rate = float(out.weak_won) / maxf(1.0, out.weak_fights)
 	out.weak_joined_rate = float(out.weak_joined) / maxf(1.0, out.weak_fights)
 	out.help_rate_far_own = float(out.helped_far_own) / maxf(1.0, out.far_feasible_own)

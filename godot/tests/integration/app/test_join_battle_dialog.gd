@@ -55,6 +55,9 @@ func _initialize() -> void:
 	var b: Dictionary = s.roster.make_party("lord", pair[1], "Проба Правая", at.x + 4.0, at.y, [{"type": tb, "n": 60}])
 	s.skirmish.contact(a, b, s.ai.auto_fight)
 	assert(not s.skirmish.fight_of(a).is_empty())
+	# lords near the player's town may take sides at once (#314, WorldSkirmish.join_side): the enemy is the strongest of B
+	var right: Array = s.skirmish.sides(s.skirmish.fight_of(a))[1]
+	assert(b in right)
 	world._on_party_met(a, false)
 	await process_frame
 	var dialog: CanvasLayer = world._dialog
@@ -70,7 +73,7 @@ func _initialize() -> void:
 	await process_frame
 	assert(s.skirmish.fights.is_empty() and a.get("fight") == null, "the map fight became the player's battle")
 	assert(dialog.visible and _texts(dialog).has("В бой!") and _texts(dialog).has("Рассчитать бой"), str(_texts(dialog)))
-	assert(world._meeting == b and "с тобой ещё" in dialog._sub.text, dialog._sub.text)
+	assert(world._meeting in right and "с тобой ещё" in dialog._sub.text, dialog._sub.text)
 	_press(dialog, "Рассчитать бой")
 	for i in 3:
 		await process_frame

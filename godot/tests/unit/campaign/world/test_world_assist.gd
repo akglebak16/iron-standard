@@ -118,16 +118,17 @@ func _check_evaluator() -> void:
 	f.left = 3.0  # 252 on the way at 20 an hour: 12.6 h, the fight ends in 3
 	assert(_of(g.candidates(me), "assist").is_empty(), "a fight that ends before the party gets there is not worth the ride")
 	f.left = 20.0
-	# only its own faction's fights (the enemy of my enemy is part 3), only on the side it would join
+	# only on the side it would join: not beside a state it is at war with (the fights of other states — #314,
+	# test_world_common_foe.gd)
 	friend.fac = "green"
-	assert(_of(g.candidates(me), "assist").is_empty(), "a fight without its faction is left to others")
+	assert(_of(g.candidates(me), "assist").is_empty(), "a side with a state at war with it is not its side")
 	friend.fac = "red"
 	var both := _party("lord", "red", 1240.0, 1000.0, 20)
 	var bandit := _party("bandit", "bandit", 1260.0, 1000.0, 20)
 	f.sides = [[friend, both], [foe, bandit]]
 	assert(not _of(g.candidates(me), "assist", 7).is_empty(), "outlaws on the enemy side do not change the side")
 	f.sides = [[friend, bandit], [foe]]
-	assert(g.side_for(me, f.sides, "red") == -1, "a side with its enemy in it is not its side")
+	assert(g.side_for(me, f.sides) == -1, "a side with its enemy in it is not its side")
 	assert(_of(g.candidates(me), "assist").is_empty())
 	f.sides = [[friend], [foe]]
 	parties.erase(both)

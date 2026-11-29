@@ -110,10 +110,11 @@ func _check_evaluator() -> void:
 	var far := float(_of(g.candidates(me), "rescue", caller.id).score)
 	assert(far > 0.0 and far < answer, "a farther caller is worth less: %f < %f" % [far, answer])
 	me.x = 1000.0
-	# only its own faction (the enemy of my enemy is part 3); not campaign armies, caravans, bandits or retinues
+	# a flight of another faction without hunters is left to its own (hunted callers of other states — #314,
+	# test_world_common_foe.gd); not campaign armies, caravans, bandits or retinues
 	caller.fac = "green"
 	e.fac = "green"
-	assert(_of(g.candidates(me), "rescue").is_empty(), "the call of another faction is left to others")
+	assert(_of(g.candidates(me), "rescue").is_empty(), "the call of another faction without hunters is left to its own")
 	caller.fac = "red"
 	e.fac = "red"
 	assert(_of(g.candidates(me, {"army": true}), "rescue").is_empty(), "a party in a faction campaign follows its marshal")
