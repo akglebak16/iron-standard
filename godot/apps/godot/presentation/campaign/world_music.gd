@@ -79,6 +79,7 @@ func _prepare() -> void:
 func _make_player() -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.volume_db = linear_to_db(Bank.MASTER_GAIN * MUSIC_GAIN)
+	player.bus = Bank.bus(Bank.MUSIC_BUS)
 	add_child(player)
 	return player
 

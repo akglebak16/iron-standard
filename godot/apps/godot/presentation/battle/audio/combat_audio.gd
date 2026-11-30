@@ -29,6 +29,7 @@ func _ready() -> void:
 	_pitch_rng.randomize()
 	for i in MAX_VOICES:
 		var voice := AudioStreamPlayer.new()
+		voice.bus = Bank.bus(Bank.EFFECTS_BUS)
 		add_child(voice)
 		_voices.append(voice)
 

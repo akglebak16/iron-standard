@@ -1,4 +1,5 @@
 extends Node2D
+const SoundBank = preload("res://apps/godot/presentation/battle/audio/sound_bank.gd")
 const BattleWorker = preload("res://adapters/godot/battle_worker.gd")
 const NativeMovement = preload("res://adapters/godot/native/movement.gd")
 const NativeColumns = preload("res://adapters/godot/native/columns.gd")
@@ -60,6 +61,7 @@ func _ready() -> void:
 	var view = BattleView.instantiate()
 	view.name = "Battle"
 	var audio := presentation_preferences.read()
+	SoundBank.set_volumes(audio.effects_volume, audio.music_volume)
 	view.configure(session, audio.effects, audio.music, presentation_preferences.read_blood(), battle_setup.seed, battle_setup.biome, BattleWorker.new(session))
 	view.audio_preferences_changed.connect(_save_audio_preferences)
 	view.blood_preference_changed.connect(_save_blood_preference)

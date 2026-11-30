@@ -99,6 +99,31 @@ func _initialize() -> void:
 	menu.render()
 	assert(not prefs.read().effects)
 	prefs.save(true, true)
+	# #306: volume sliders. An old file with only on/off flags reads as 0 % / 100 %.
+	var old := ConfigFile.new()
+	old.set_value("audio", "effects", false)
+	old.set_value("audio", "music", true)
+	old.save("user://test_prefs_old.cfg")
+	var legacy := Preferences.new("user://test_prefs_old.cfg").read()
+	assert(legacy.effects_volume == 0 and legacy.music_volume == 100 and not legacy.effects and legacy.music)
+	menu.render()
+	var music_row := menu.body.find_child("MusicVolume", true, false)
+	var effects_row := menu.body.find_child("EffectsVolume", true, false)
+	assert(music_row != null and effects_row != null, "both volume sliders are in the menu")
+	var slider: HSlider = music_row.find_child("Slider", true, false)
+	assert(slider.value == 100.0)
+	slider.value = 40
+	assert(prefs.read().music_volume == 40 and prefs.read().music, "a key step stores the volume at once")
+	assert(String(music_row.find_child("Value", true, false).text) == "40 %")
+	var bus := AudioServer.get_bus_index(&"Music")
+	assert(bus >= 0 and is_equal_approx(AudioServer.get_bus_volume_db(bus), linear_to_db(0.4)), "the bus follows the slider")
+	var switched := [0]
+	menu.settings_changed.connect(func(_e, _m, _b): switched[0] += 1)
+	slider.value = 0
+	assert(not prefs.read().music and AudioServer.is_bus_mute(bus) and switched[0] == 1, "0 % switches the music off")
+	prefs.save(true, true)
+	assert(prefs.read().music_volume == 100, "switching back on from 0 % gives full volume")
+	prefs.save_volumes(100, 100)
 	# tooltips
 	var factions := FactionCatalog.new()
 	assert(ContentLoader.populate(factions))

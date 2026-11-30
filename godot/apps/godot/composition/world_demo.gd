@@ -1,4 +1,5 @@
 extends Node
+const SoundBank = preload("res://apps/godot/presentation/battle/audio/sound_bank.gd")
 const BattleWorker = preload("res://adapters/godot/battle_worker.gd")
 const NativeMovement = preload("res://adapters/godot/native/movement.gd")
 const NativeColumns = preload("res://adapters/godot/native/columns.gd")
@@ -724,8 +725,9 @@ func _return_to_map() -> void:
 
 func _sync_music() -> void:
 	var audio := _preferences.read()
+	SoundBank.set_volumes(audio.effects_volume, audio.music_volume)
 	UiSounds.enabled = audio.effects
-	_music.enabled = audio.effects and audio.music and _battle == null
+	_music.enabled = audio.music and _battle == null
 
 func _set_world_visible(on: bool) -> void:
 	if _music != null:

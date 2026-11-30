@@ -65,6 +65,13 @@ static func build() -> Theme:
 	var bar_fill := StyleBoxFlat.new()
 	bar_fill.bg_color = BRASS
 	t.set_stylebox("fill", "ProgressBar", bar_fill)
+	# Volume sliders of the pause menu (#306): the same groove and brass fill as the bars.
+	var groove := bar_background.duplicate()
+	groove.content_margin_top = 4
+	groove.content_margin_bottom = 4
+	t.set_stylebox("slider", "HSlider", groove)
+	t.set_stylebox("grabber_area", "HSlider", bar_fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", bar_fill)
 	t.set_stylebox("panel", "TooltipPanel", box("plank", 9))
 	t.set_color("font_color", "TooltipLabel", PARCH)
 	return t
