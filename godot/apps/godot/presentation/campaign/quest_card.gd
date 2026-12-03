@@ -69,7 +69,7 @@ static func describe(q: Dictionary, state: RefCounted, factions: RefCounted, rew
 	var t := target(q, map)
 	var day: int = state.clock.day
 	var left: int = int(q.dl) - day
-	var total := maxi(1, int(q.dl) - int(q.get("day", day)))
+	var total := maxi(1, int(q.dl) - int(q.get("took", q.get("day", day))))
 	var done := progress(q, player, state.market.goods, state.roster.catalog)
 	var warn := problem(q, left, player, map, factions, done, state.roster)
 	var hard := left < 0 or "закрыты" in warn or "руинах" in warn

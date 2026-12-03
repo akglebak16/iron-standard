@@ -27,11 +27,30 @@ func _initialize() -> void:
 	# deliver quest: take it, walk into the target, get paid
 	var deliver := {"id": 999, "from": town.id, "fac": "emp", "day": 1, "type": "deliver", "sid": town.id, "reward": 120, "dl": 10}
 	town.board.append(deliver)
-	assert(s.quests.accept(p, town, 999) == "")
+	assert(s.quests.accept(p, town, 999, 1) == "")
 	assert(p.quests.size() == 1 and not deliver in town.board)
+	assert(int(deliver.dl) == 10, "taken the day it appeared: the old deadline")
 	var gold: int = p.gold
 	s.quests.on_enter(p, town, 0.0)
 	assert(p.quests.is_empty() and p.gold == gold + 120)
+	# #309: an offer taken days after it appeared gets its full time from the day it is taken
+	p.quests.clear()
+	var late := {"id": 998, "from": town.id, "fac": "emp", "day": 1, "type": "deliver", "sid": town.id, "reward": 120, "dl": 7}
+	town.board.append(late)
+	s.quests.gen_boards(9)
+	assert(late in town.board and int(late.days) == 6 and int(late.dl) == 15, "old offer without days: from dl - day, re-dated daily")
+	assert(s.quests.accept(p, town, 998, 10) == "")
+	assert(int(late.dl) == 16 and int(late.took) == 10)
+	s.quests.deadline_day(p, 11)
+	assert(p.quests.size() == 1, "not failed the day after it is taken")
+	s.quests.deadline_day(p, 16)
+	assert(p.quests.size() == 1, "the last day still counts")
+	s.quests.deadline_day(p, 17)
+	assert(p.quests.is_empty())
+	for t in s.map.settles:
+		if t.has("board"):
+			for q in t.board:
+				assert(int(q.days) >= 1 and int(q.dl) == 9 + int(q.days), "every offer carries its own time")
 	# supply quest needs the goods
 	var supply := {"id": 1000, "from": town.id, "fac": "emp", "day": 1, "type": "supply", "sid": town.id, "item": "grain", "n": 12, "reward": 200, "dl": 10}
 	p.quests.append(supply)
@@ -91,6 +110,8 @@ func _initialize() -> void:
 	var d := WorldSave.to_dict(s)
 	var back = WorldSave.from_dict(JSON.parse_string(JSON.stringify(d)), data, ContentLoader.registry())
 	assert(back.player.quests.size() == 1 and back.player.quests[0].sid is int)
+	for q in back.map.settlement_by_id(town.id).board:
+		assert(q.days is int and q.dl is int, "offer time survives a save")
 	assert(back.player.comps.size() == 1 and back.player.comps[0].lvl is int)
 	assert(back.companions.pos.size() == s.companions.pos.size())
 	assert(back.map.settlement_by_id(town.id).board.size() == town.board.size())
