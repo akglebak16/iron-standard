@@ -148,11 +148,17 @@ public:
     const int k = kinds();
     leaders[0].clear();
     leaders[1].clear();
+    // #251: the odds weigh fighting power, not heads: the power of the field assessment (men behind the figure x
+    // health share x (1 + AI_FIELD_TIER_POWER x tier)), summed in row order like Morale.check_reference.
+    double power[2] = {0.0, 0.0};
     for (int row = 0; row < count; ++row) {
       if (i(I_DEAD, row) || i(I_GONE, row) || i(I_FLEEING, row))
         continue;
       const int side = int(i(I_SIDE, row));
       result.active[side] += 1;
+      const double max_hp = r(R_MAX_HP, row);
+      const double health = max_hp > 0.0 ? clamp(r(R_HP, row) / max_hp, 0.0, 1.0) : 0.0;
+      power[side] += r(R_WEIGHT, row) * health * (1.0 + p(morale::AI_FIELD_TIER_POWER) * double(i(I_TIER, row)));
       if (i(I_LEADER, row) || i(I_HERO, row))
         leaders[side].push_back(positions[row]);
     }
@@ -166,8 +172,7 @@ public:
                         double(starting[side]) > p(morale::MORALE_FORCE_FLEE_MIN_START);
     }
     for (int side = 0; side < 2; ++side) {
-      const double odds = double(result.active[side]) /
-                          maximum(p(morale::MORALE_OPPONENT_FLOOR), double(result.active[1 - side]));
+      const double odds = power[side] / maximum(p(morale::MORALE_OPPONENT_FLOOR), power[1 - side]);
       bad[side] = odds < p(morale::MORALE_BAD_ODDS);
       very_bad[side] = odds < p(morale::MORALE_VERY_BAD_ODDS);
       recoveries[side] = odds > p(morale::MORALE_STRONG_ODDS) ? p(morale::MORALE_STRONG_RECOVERY)

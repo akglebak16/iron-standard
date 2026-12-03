@@ -48,16 +48,22 @@ static func check_reference(battle: State, group_loss: PackedFloat64Array) -> vo
 	var motion := battle.motion
 	var capacity := motion.capacity
 	var flags := motion.integer_fields
+	var reals := motion.real_fields
+	var R = MotionStore.R
 	var positions := motion.positions
 	var I = MotionStore.I
 	var count := battle.active_units.size()
 	var active := [0, 0]
+	var power := [0.0, 0.0] # #251: odds by fighting power, as in the field assessment, not by heads.
 	var leaders: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
 	for row in count:
 		if flags[I.DEAD * capacity + row] or flags[I.GONE * capacity + row] or flags[I.FLEEING * capacity + row]:
 			continue
 		var side: int = flags[I.SIDE * capacity + row]
 		active[side] += 1
+		var max_hp: float = reals[R.MAX_HP * capacity + row]
+		var health: float = clampf(reals[R.HP * capacity + row] / max_hp, 0.0, 1.0) if max_hp > 0.0 else 0.0
+		power[side] += reals[R.WEIGHT * capacity + row] * health * (1.0 + Config.AI_FIELD_TIER_POWER * float(flags[I.TIER * capacity + row]))
 		if flags[I.LEADER * capacity + row] or flags[I.HERO * capacity + row]:
 			leaders[side].append(positions[row])
 	battle.active_counts = active.duplicate()
@@ -66,12 +72,12 @@ static func check_reference(battle: State, group_loss: PackedFloat64Array) -> vo
 		var friends: int = active[side]
 		var enemies: float = maxf(Config.MORALE_OPPONENT_FLOOR, active[1 - side])
 		collapsed[side] = friends <= battle.starting_units[side] * Config.MORALE_FORCE_FLEE_START_SHARE and friends < enemies * Config.MORALE_FORCE_FLEE_ENEMY_SHARE and battle.starting_units[side] > Config.MORALE_FORCE_FLEE_MIN_START
-	# Odds of each side, as before stage 1b: the same for every fighter of the side.
+	# Odds of each side, the same for every fighter of the side: fighting power (men x health x tier), not heads (#251).
 	var bad := [false, false]
 	var very_bad := [false, false]
 	var recoveries := [0.0, 0.0]
 	for side in 2:
-		var odds: float = active[side] / maxf(Config.MORALE_OPPONENT_FLOOR, active[1 - side])
+		var odds: float = power[side] / maxf(Config.MORALE_OPPONENT_FLOOR, power[1 - side])
 		bad[side] = odds < Config.MORALE_BAD_ODDS
 		very_bad[side] = odds < Config.MORALE_VERY_BAD_ODDS
 		recoveries[side] = Config.MORALE_STRONG_RECOVERY if odds > Config.MORALE_STRONG_ODDS else (Config.MORALE_EVEN_RECOVERY if odds > Config.MORALE_EVEN_ODDS else Config.MORALE_WEAK_RECOVERY)
