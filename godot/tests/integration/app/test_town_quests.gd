@@ -35,7 +35,7 @@ func _initialize() -> void:
 	var bonus := float(state.player_effects().get("quest", 0.0))
 	assert((card.find_child("Reward", true, false) as Label).text == str(roundi(float(first.reward) * (1.0 + bonus))))
 	assert((card.find_child("Kind", true, false) as Label).text == String(QuestCard.TYPES[first.type][0]).to_upper())
-	assert((card.find_child("Deadline", true, false) as Label).text.contains("до дня %d" % int(first.dl)))
+	assert((card.find_child("Deadline", true, false) as Label).text == "срок " + QuestCard.days(state.quests.duration(first)), "days given from the day it is taken (#309)")
 	# «На карте» marks the target and closes the window
 	var go := window.body.find_child("Map_%d" % int(first.id), true, false) as Button
 	if go != null:
