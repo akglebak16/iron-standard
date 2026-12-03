@@ -76,7 +76,7 @@ static func _read_flag(config: ConfigFile, section: String, key: String) -> bool
 	return value if value is bool else true
 
 static func _read_volume(config: ConfigFile, key: String, on: bool) -> int:
-	var value: Variant = config.get_value(SECTION, key, null)
-	if value is int or value is float:
+	var value: Variant = config.get_value(SECTION, key, -1) if config.has_section_key(SECTION, key) else null
+	if (value is int or value is float) and value >= 0:
 		return clampi(int(value), 0, 100)
 	return 100 if on else 0

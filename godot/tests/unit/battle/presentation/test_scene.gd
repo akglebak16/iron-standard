@@ -82,7 +82,8 @@ func _check() -> void:
 	assert(not view._impacts.blood_enabled and view.status.text.contains("кровь: выкл."))
 	assert(scene.presentation_preferences.save(false, false) == OK)
 	assert(not PresentationPreferences.new(path).read_blood())
-	assert(PresentationPreferences.new(path).read() == {"effects": false, "music": false})
+	var audio := PresentationPreferences.new(path).read()
+	assert(not audio.effects and not audio.music and audio.effects_volume == 100 and audio.music_volume == 100, "switches off, sliders kept")
 	var flight: Dictionary = view.get_battle_snapshot().shots[0]
 	assert(flight.origin.is_finite() and flight.progress > 0.0 and flight.progress < 1.0)
 	await process_frame
