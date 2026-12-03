@@ -6,6 +6,10 @@ enum Filter { LOW, HIGH, BAND }
 
 const MIX_RATE := 22050
 const MASTER_GAIN := 0.55
+## Audio buses the volume sliders of the pause menu drive (#306): every music player sends to MUSIC_BUS, every effect to
+## EFFECTS_BUS. Both are created on first use and feed Master.
+const MUSIC_BUS := &"Music"
+const EFFECTS_BUS := &"Effects"
 const ATTACK_SECONDS := 0.006
 const ENVELOPE_FLOOR := 0.0001
 const PCM_MAX := 32767.0
@@ -164,3 +168,20 @@ static func _horn(pitch: float) -> AudioStreamWAV:
 			samples[i] += filtered * envelope
 			phase = fposmod(phase + frequency / MIX_RATE, 1.0)
 	return pcm_stream(samples)
+
+## The bus `name`, created on first use; players set `bus = Bank.bus(...)`.
+static func bus(name: StringName) -> StringName:
+	if AudioServer.get_bus_index(name) < 0:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, name)
+		AudioServer.set_bus_send(i, &"Master")
+	return name
+
+## Slider volumes in percent (0–100) on the two buses; 0 mutes the bus.
+static func set_volumes(effects: int, music: int) -> void:
+	for pair in [[EFFECTS_BUS, effects], [MUSIC_BUS, music]]:
+		var i := AudioServer.get_bus_index(bus(pair[0]))
+		var k := clampf(float(pair[1]) / 100.0, 0.0, 1.0)
+		AudioServer.set_bus_mute(i, k <= 0.0)
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(k, 0.0001)))
