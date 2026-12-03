@@ -20,6 +20,7 @@ static func play(from: Node, kind: String) -> void:
 	var player := AudioStreamPlayer.new()
 	player.stream = _streams[kind]
 	player.volume_db = linear_to_db(Bank.MASTER_GAIN)
+	player.bus = Bank.bus(Bank.EFFECTS_BUS)
 	player.finished.connect(player.queue_free)
 	from.get_tree().root.add_child(player)
 	player.play()

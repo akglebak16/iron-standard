@@ -1,7 +1,8 @@
 extends "res://apps/godot/presentation/campaign/modal_window.gd"
-## Pause menu with settings: save, sound, music, gore, back to the title (openMenu in src/06_ui.js).
+## Pause menu with settings: save, sound and music volume, gore, back to the title (openMenu in src/06_ui.js).
 const Preferences = preload("res://apps/godot/composition/presentation_preferences.gd")
 const FpsOverlay = preload("res://apps/godot/composition/fps_overlay.gd")
+const SoundBank = preload("res://apps/godot/presentation/battle/audio/sound_bank.gd")
 
 signal save_requested
 signal load_requested
@@ -38,8 +39,8 @@ func render() -> void:
 	if not battle_mode:
 		_menu_button("Сохранить игру", func(): save_requested.emit())
 		_menu_button("Загрузить игру", func(): load_requested.emit())
-	_menu_button("Звук: %s" % ("включён" if audio.effects else "выключен"), func(): _audio_setting(not audio.effects, audio.music))
-	_menu_button("Музыка: %s" % ("включена" if audio.music else "выключена"), func(): _audio_setting(audio.effects, not audio.music))
+	_volume_row("EffectsVolume", "Звуки", "Бой и интерфейс", int(audio.effects_volume))
+	_volume_row("MusicVolume", "Музыка", "На карте и в бою", int(audio.music_volume))
 	_menu_button("Расчленёнка: %s" % ("включена" if blood else "выключена"), func(): _blood_setting(not blood))
 	var fps := preferences.read_fps()
 	_menu_button("Счётчик FPS: %s" % ("включён" if fps else "выключен"), func(): _fps_setting(not fps))
@@ -52,9 +53,56 @@ func render() -> void:
 		note("Клик по карте — идти, по городу — войти, по отряду или логову — догнать и напасть. Колесо — масштаб, перетаскивание — сдвиг карты.")
 		note("Пробел — пауза, 1/2/3 — скорость, P — отряд, H — герой, J — журнал, F5 — быстрое сохранение, Esc — закрыть окно или открыть это меню.")
 
-func _audio_setting(effects: bool, music: bool) -> void:
-	preferences.save(effects, music)
-	settings_changed.emit(effects, music, preferences.read_blood())
+## A volume slider, 0–100 %, in a card like the menu buttons. The bus follows the slider at once; the file is written when
+## the slider is let go (or on each key step), and the scenes hear about it only when the sound switches on or off.
+func _volume_row(node_name: String, text: String, hint: String, value: int) -> void:
+	var card := card_panel()
+	card.name = node_name
+	card.tooltip_text = hint
+	body.add_child(card)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	card.add_child(line)
+	var label := Label.new()
+	label.text = text
+	label.custom_minimum_size.x = 110
+	label.add_theme_font_override("font", GameSkin.BODY_BOLD)
+	line.add_child(label)
+	var slider := HSlider.new()
+	slider.name = "Slider"
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.step = 5
+	slider.value = value
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.tooltip_text = hint
+	line.add_child(slider)
+	var shown := Label.new()
+	shown.name = "Value"
+	shown.text = "%d %%" % value
+	shown.custom_minimum_size.x = 64
+	shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_child(shown)
+	var dragging := [false]
+	slider.drag_started.connect(func(): dragging[0] = true)
+	slider.drag_ended.connect(func(_changed: bool):
+		dragging[0] = false
+		_set_volume(node_name, int(slider.value), true))
+	slider.value_changed.connect(func(v: float):
+		shown.text = "%d %%" % int(v)
+		_set_volume(node_name, int(v), not dragging[0]))
+
+func _set_volume(node_name: String, value: int, store: bool) -> void:
+	var was := preferences.read()
+	var effects: int = value if node_name == "EffectsVolume" else int(was.effects_volume)
+	var music: int = value if node_name == "MusicVolume" else int(was.music_volume)
+	SoundBank.set_volumes(effects, music)
+	if not store:
+		return
+	preferences.save_volumes(effects, music)
+	if (effects > 0) != bool(was.effects) or (music > 0) != bool(was.music):
+		settings_changed.emit(effects > 0, music > 0, preferences.read_blood())
 
 func _blood_setting(blood: bool) -> void:
 	preferences.save_blood(blood)

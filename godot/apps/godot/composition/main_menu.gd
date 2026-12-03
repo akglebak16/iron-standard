@@ -1,4 +1,5 @@
 extends Control
+const SoundBank = preload("res://apps/godot/presentation/battle/audio/sound_bank.gd")
 const UiSounds = preload("res://apps/godot/presentation/campaign/ui_sounds.gd")
 const WorldMusic = preload("res://apps/godot/presentation/campaign/world_music.gd")
 const ContentLoader = preload("res://adapters/content/catalog_loader.gd")
@@ -141,8 +142,9 @@ func _ready() -> void:
 
 func _sync_music() -> void:
 	var audio := _preferences.read()
+	SoundBank.set_volumes(audio.effects_volume, audio.music_volume)
 	UiSounds.enabled = audio.effects
-	_music.enabled = audio.effects and audio.music
+	_music.enabled = audio.music
 
 func _button(parent: Node, text: String, action: Callable, primary := false) -> Button:
 	var b := Button.new()
