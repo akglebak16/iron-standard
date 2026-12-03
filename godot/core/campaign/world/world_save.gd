@@ -345,7 +345,7 @@ static func _hero(h: Dictionary) -> Dictionary:
 			out[k] = int(out[k])
 	return out
 
-const QUEST_INT_KEYS := ["id", "from", "sid", "day", "dl", "n", "got", "reward"]
+const QUEST_INT_KEYS := ["id", "from", "sid", "day", "dl", "n", "got", "reward", "days", "took"]
 
 static func _quests(list: Array) -> Array:
 	var out: Array = []

@@ -36,7 +36,8 @@ func _nearest(list: Array, s: Dictionary, k: int) -> Array:
 	l.sort_custom(func(a, b): return _dist(a, s) < _dist(b, s))
 	return l.slice(0, k)
 
-## Daily: refills the boards of the towns of real factions (three offers each, older than 12 days drop off).
+## Daily: refills the boards of the towns of real factions (three offers each, older than 12 days drop off). An offer keeps
+## how many days it gives (`days`); its `dl` is the deadline if taken today and is set for good in `accept`.
 func gen_boards(day: int) -> void:
 	var camps: Array = map.settles.filter(func(c): return c.kind == "camp")
 	for s in map.settles:
@@ -47,6 +48,9 @@ func gen_boards(day: int) -> void:
 			continue
 		var board: Array = s.get("board", []) if s.get("board") is Array else []
 		board = board.filter(func(q): return day - int(q.day) < BOARD_DAYS)
+		for q in board:
+			q.days = duration(q)
+			q.dl = day + int(q.days)
 		var near_camps := _nearest(camps, s, 3)
 		var guard := 0
 		while board.size() < BOARD_SIZE and guard < 20:
@@ -98,7 +102,15 @@ func _make(s: Dictionary, day: int, camps: Array) -> Dictionary:
 			q = {"type": "deliver", "sid": d.id, "reward": roundi(90.0 + dist * 0.22), "dl": day + ceili(dist / 150.0) + 4}
 	next_id += 1
 	base.merge(q)
+	base.days = int(base.dl) - day
 	return base
+
+## Days an offer gives from the day it is taken. Offers from saves made before `days` existed get what was left of
+## their old deadline counted from the day they appeared.
+static func duration(q: Dictionary) -> int:
+	if q.has("days"):
+		return maxi(1, int(q.days))
+	return maxi(1, int(q.dl) - int(q.get("day", 0)))
 
 func text(q: Dictionary) -> String:
 	var s: Dictionary = map.settlement_by_id(q.sid)
@@ -131,14 +143,18 @@ func detail(q: Dictionary, from: Dictionary) -> String:
 			return "Бойцы переходят в гарнизон, расстояние: " + lg
 	return "Груз уже погружен"
 
-## "" on success, otherwise the reason.
-func accept(p, s: Dictionary, qid: int) -> String:
+## "" on success, otherwise the reason. The deadline counts from `day`, the day the quest is taken.
+func accept(p, s: Dictionary, qid: int, day: int) -> String:
 	if p.quests.size() >= MAX_QUESTS:
 		return "Не больше четырёх заданий одновременно."
 	var board: Array = s.get("board", [])
 	for i in board.size():
 		if int(board[i].id) == qid:
-			p.quests.append(board[i])
+			var q: Dictionary = board[i]
+			q.days = duration(q)
+			q.took = day
+			q.dl = day + int(q.days)
+			p.quests.append(q)
 			board.remove_at(i)
 			return ""
 	return "Задание уже взято."

@@ -458,7 +458,7 @@ func _section_title(title: String, detail: String) -> void:
 
 func _board_card(p, item: Dictionary, bonus: float, full: bool) -> void:
 	var card_info: Dictionary = QuestCard.describe(item, state, _factions, bonus)
-	var days := int(item.dl) - int(state.clock.day)
+	var days: int = state.quests.duration(item)
 	var card := card_panel()
 	card.name = "Board_%d" % int(item.id)
 	body.add_child(card)
@@ -500,8 +500,10 @@ func _board_card(p, item: Dictionary, bonus: float, full: bool) -> void:
 	reward.text = str(card_info.reward)
 	GameSkin.title(reward, 23)
 	prize.add_child(reward)
-	var deadline := TroopList.cell("срок %s · до дня %d" % [QuestCard.days(days), int(item.dl)], TroopList.WARN if days <= 3 else GameSkin.MUTED, 13)
+	var deadline := TroopList.cell("срок " + QuestCard.days(days), TroopList.WARN if days <= 3 else GameSkin.MUTED, 13)
 	deadline.name = "Deadline"
+	deadline.tooltip_text = "Срок считается со дня, когда задание взято."
+	deadline.mouse_filter = Control.MOUSE_FILTER_PASS
 	deadline.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	side.add_child(deadline)
 	var buttons := HBoxContainer.new()
@@ -517,7 +519,7 @@ func _board_card(p, item: Dictionary, bonus: float, full: bool) -> void:
 		buttons.add_child(go)
 	var take := make_button({"sound": "order", "text": "Взять", "disabled": full, "hint": "Журнал полон: не больше %d заданий" % state.quests.MAX_QUESTS if full else "Взять задание",
 		"call": func():
-			var fail: String = state.quests.accept(p, settlement, int(item.id))
+			var fail: String = state.quests.accept(p, settlement, int(item.id), int(state.clock.day))
 			if fail != "":
 				_say(fail)
 			else:
