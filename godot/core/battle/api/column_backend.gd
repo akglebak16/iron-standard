@@ -31,3 +31,11 @@ func combat_kill(_columns: RefCounted, _groups: PackedFloat64Array, _rng: Random
 func combat_strike(_columns: RefCounted, _groups: PackedFloat64Array, _terrain: Dictionary, _rng: RandomNumberGenerator, _call: PackedFloat64Array) -> int: return -1
 func combat_charge(_columns: RefCounted, _groups: PackedFloat64Array, _terrain: Dictionary, _rng: RandomNumberGenerator, _call: PackedFloat64Array) -> int: return -1
 func combat_block(_columns: RefCounted, _rng: RandomNumberGenerator, _call: PackedFloat64Array) -> int: return -1
+## ADR-027, part 6b: the arrows in flight live in the combat kernel. combat_launch adds a shot GDScript made (the hero);
+## combat_resolve is CombatStep.resolve_projectiles over them, its records wait in combat_records; combat_projectiles is
+## [origins, impacts, per arrow [time, duration, damage, pierce], per arrow [side, source row, place in State.units,
+## damage type, flags], positions of shooters out of the columns] (combat_kernel.hpp, Projectiles).
+func combat_launch(_columns: RefCounted, _call: PackedFloat64Array) -> bool: return false
+func combat_resolve(_columns: RefCounted, _groups: PackedFloat64Array, _terrain: Dictionary, _gaps: PackedVector2Array, _rng: RandomNumberGenerator, _call: PackedFloat64Array) -> bool: return false
+func combat_projectile_count() -> int: return 0
+func combat_projectiles() -> Array: return []

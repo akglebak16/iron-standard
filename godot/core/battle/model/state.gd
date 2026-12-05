@@ -22,7 +22,8 @@ const DecisionTrace = preload("res://core/battle/simulation/ai/decision_trace.gd
 const BLUNT_LOOK_WEAPONS := ["club", "mace"]
 ## ADR-027: records of the native combat kernel (combat_kernel.hpp, CombatKernel): integers [kind, attack, target row,
 ## source row, amount, flags] and reals [target x, y, source x, y, block angle, block contact, target facing]. Kinds below
-## 100 are Event.Kind; the others are bookkeeping of State without an event.
+## 100 are Event.Kind; the others are bookkeeping of State without an event. A source row of -2 - n is the shooter of
+## an arrow out of the columns, units[n]. PROJECTILE_MISSED (part 6b) has no rows: reals [impact x, y, trajectory x, y].
 const RECORD_INTEGERS := 6
 const RECORD_REALS := 7
 const RECORD_GONE := 100
@@ -32,6 +33,11 @@ const RECORD_LETHAL := 1
 const RECORD_SOURCE := 2
 const RECORD_SOURCE_ALIVE := 4
 const RECORD_LEADER := 8
+const RECORD_THROWING := 16
+## combat_projectiles flags (combat_kernel.hpp, CombatKernel::ShotFlag).
+const SHOT_THROWING := 1
+const SHOT_CROSSBOW := 2
+const SHOT_SOURCE_ALIVE := 4
 
 var wall: SiegeWall
 var siege_defense: SiegeDefense
@@ -89,6 +95,8 @@ var terrain_survey := {}
 var terrain_survey_grid: TerrainGrid = null
 var arena_size := Config.ARENA_SIZE
 var groups: Array = []
+## The arrows in flight of the reference (Combat.shoot dictionaries). With the native combat kernel they live in its
+## column store instead (ADR-027, part 6b), and this stays empty: read them through projectile_views().
 var projectiles: Array = []
 var starting_units := [0, 0]
 var morale_timer := 0.0
@@ -121,9 +129,6 @@ var commanders: Array = [null, null, null]
 var _events: Array[Dictionary] = []
 ## ADR-027: the number of each leader bond in the LEADER_BOND column, from 1; 0 is no bond.
 var _bond_numbers := {}
-## hold_combat_groups: the group frames built once for a phase in which only a fallen hero changes orders (the arrows).
-var _groups_held := false
-var _held_frames := PackedFloat64Array()
 
 func contact_geometry() -> Dictionary:
 	var wall_shape := Vector2(wall.x, wall.half_width) if wall != null else Vector2.INF
@@ -179,8 +184,58 @@ func record_unit_notice(kind: Event.Kind, unit: Unit) -> void:
 	record_notice(kind, {"side": unit.side, "target_id": unit.id, "target_name": unit.name, "position": unit.position})
 
 func launch_projectile(shot: Dictionary) -> void:
+	if native_combat():
+		# ADR-027, part 6b: a shot GDScript made (the hero, the movement without the native batch) joins the kernel's arrows.
+		var source: Unit = shot.get("source")
+		var call := PackedFloat64Array([-1, -1, 0, 0, 0, shot.side, shot.origin.x, shot.origin.y, shot.impact.x, shot.impact.y,
+			shot.damage, shot.pierce, Unit.damage_type_number(shot.get("damage_type", "")), float(shot.get("throwing", false)),
+			float(shot.get("crossbow", false)), shot.time, shot.duration])
+		if source != null:
+			_put_source(call, 0, source)
+			call[1] = source.history_index
+		if column_backend.combat_launch(motion, call):
+			record_event(Event.Kind.SHOT, source, null, Event.Attack.PROJECTILE)
+			return
+		push_error("The native combat kernel rejected a shot")
 	projectiles.append(shot)
 	record_event(Event.Kind.SHOT, shot.source, null, Event.Attack.PROJECTILE)
+
+## The arrows in flight for the view: origin, impact, flight progress, thrown, crossbow.
+func projectile_views() -> Array[Dictionary]:
+	var shots: Array[Dictionary] = []
+	if native_combat():
+		var pool: Array = column_backend.combat_projectiles()
+		var origins: PackedVector2Array = pool[0]
+		var impacts: PackedVector2Array = pool[1]
+		var times: PackedFloat64Array = pool[2]
+		var flags: PackedInt64Array = pool[3]
+		for k in origins.size():
+			var shot_flags := flags[k * 5 + 4]
+			shots.append({"origin": origins[k], "impact": impacts[k], "progress": clampf(times[k * 4] / times[k * 4 + 1], 0.0, 1.0),
+				"throwing": shot_flags & SHOT_THROWING != 0, "crossbow": shot_flags & SHOT_CROSSBOW != 0})
+		return shots
+	for shot in projectiles:
+		shots.append({"origin": shot.origin, "impact": shot.impact, "progress": clampf(shot.time / shot.duration, 0.0, 1.0), "throwing": shot.throwing, "crossbow": shot.crossbow})
+	return shots
+
+## ADR-027, part 6b: CombatStep.resolve_projectiles over the arrows of the combat kernel, nothing while it holds none. A
+## rejection is an error: the arrows cannot go back to the reference.
+func native_resolve_projectiles(dt: float, rng: RandomNumberGenerator, use_spatial: bool) -> void:
+	if column_backend.combat_projectile_count() == 0:
+		return
+	var frames := PackedFloat64Array()
+	for command_groups in groups:
+		for group: Group in command_groups:
+			frames.append(float(group.order == Config.ORDER_CHARGE))
+			frames.append(float(group.formed))
+			frames.append(group.direction)
+			frames.append(float(group.wall))
+	var gaps := PackedVector2Array(wall.gaps()) if wall != null else PackedVector2Array()
+	var call := PackedFloat64Array([dt, float(use_spatial), arena_size.x, arena_size.y, float(wall != null), wall.x if wall != null else 0.0, siege_skill])
+	if not column_backend.combat_resolve(motion, frames, terrain_context, gaps, rng, call):
+		push_error("The native combat kernel rejected the arrows")
+		return
+	take_combat_records()
 
 func record_event(kind: Event.Kind, target: Unit, source: Unit = null, attack: Event.Attack = Event.Attack.NONE, amount: int = 0, contact_offset: Vector2 = Vector2.ZERO) -> void:
 	_append_event(kind, target, source, attack, amount, contact_offset, target.position, target.hp <= 0.0,
@@ -579,7 +634,6 @@ func kill(target: Unit, source: Unit = null, rng: RandomNumberGenerator = null, 
 		if not groups.is_empty():
 			for group: Group in groups[0]:
 				group.order = Config.ORDER_CHARGE
-			_drop_held_frames()
 		for unit: Unit in active_units:
 			if unit.side == target.side:
 				unit.morale -= Config.HERO_DOWN_MORALE_LOSS
@@ -647,28 +701,14 @@ func native_charge(attacker: Unit, target: Unit, rng: RandomNumberGenerator) -> 
 		take_combat_records()
 	return dealt
 
-## Builds the group frames of the single calls once while `held` instead of once per hit: the arrow phase changes no
-## group but the orders of a fallen hero, and those drop the held frames (_drop_held_frames). Building them is a third of
-## the cost of one arrow hurt on the native path (#337).
-func hold_combat_groups(held: bool) -> void:
-	_groups_held = held
-	_held_frames = PackedFloat64Array()
-
-func _drop_held_frames() -> void:
-	_held_frames = PackedFloat64Array()
-
 ## What hit_morale_multiplier reads of every group: [charge, formed, direction] per group, command by command.
 func _combat_groups() -> PackedFloat64Array:
-	if _groups_held and not _held_frames.is_empty():
-		return _held_frames
 	var frames := PackedFloat64Array()
 	for command_groups in groups:
 		for group: Group in command_groups:
 			frames.append(float(group.order == Config.ORDER_CHARGE))
 			frames.append(float(group.formed))
 			frames.append(group.direction)
-	if _groups_held:
-		_held_frames = frames
 	return frames
 
 ## A source of a single call from `at` in `call`: [row, present, alive, x, y]; a source out of the columns keeps row -1.
@@ -684,7 +724,8 @@ static func _put_source(call: PackedFloat64Array, at: int, source: Unit) -> void
 
 ## Parses the records of the native combat kernel in their order, right after its call and before any other step
 ## (ADR-027): the same events record_event would write, and the bookkeeping State keeps. `external` is the source of a
-## single call if it is out of the columns: the kernel leaves its kill to this Unit.
+## single call if it is out of the columns, an arrow's shooter out of them comes by his place in `units`: the kernel
+## leaves their kills to these Units.
 func take_combat_records(external: Unit = null) -> void:
 	var out: Array = column_backend.combat_records()
 	if out.is_empty():
@@ -697,6 +738,10 @@ func take_combat_records(external: Unit = null) -> void:
 		var n := k * RECORD_INTEGERS
 		var f := k * RECORD_REALS
 		var kind := integers[n]
+		if kind == Event.Kind.PROJECTILE_MISSED:
+			record_notice(Event.Kind.PROJECTILE_MISSED, {"position": Vector2(reals[f], reals[f + 1]),
+				"trajectory": Vector2(reals[f + 2], reals[f + 3]), "throwing": integers[n + 5] & RECORD_THROWING != 0})
+			continue
 		var target := active_units[integers[n + 2]]
 		if kind == RECORD_GONE:
 			_left_field(target)
@@ -709,12 +754,20 @@ func take_combat_records(external: Unit = null) -> void:
 			continue
 		var flags := integers[n + 5]
 		var source: Unit = null
+		var outside := false # The kernel leaves the kill of a source out of the columns to its Unit.
 		if integers[n + 3] >= 0:
 			source = active_units[integers[n + 3]]
+		elif integers[n + 3] <= -2:
+			source = units[-2 - integers[n + 3]]
+			outside = true
 		elif flags & RECORD_SOURCE:
 			source = external
+			outside = external != null
 		var attack := integers[n + 1]
-		var offset := Vector2.from_angle(reals[f + 4]) * reals[f + 5] if kind == Event.Kind.BLOCK else Vector2.ZERO
+		var offset := Vector2.ZERO
+		if kind == Event.Kind.BLOCK:
+			# Combat.arrow_hit and Combat.strike place the shield's contact differently.
+			offset = Vector2(cos(reals[f + 4]) * reals[f + 5], 0) if attack == Event.Attack.PROJECTILE else Vector2.from_angle(reals[f + 4]) * reals[f + 5]
 		_append_event(kind, target, source, attack, integers[n + 4], offset, Vector2(reals[f], reals[f + 1]),
 			flags & RECORD_LETHAL != 0, flags & RECORD_SOURCE_ALIVE != 0, flags & RECORD_LEADER != 0,
 			Vector2(reals[f + 2], reals[f + 3]), reals[f + 6])
@@ -724,9 +777,8 @@ func take_combat_records(external: Unit = null) -> void:
 		handles.release(target.unit_handle)
 		if attack == Event.Attack.PROJECTILE:
 			missile_losses[target.side] += 1.0
-		if source != null and source == external:
+		if outside:
 			_credit_kill(source)
 		if target.hero and target.side == 0 and not target.companion and not groups.is_empty():
 			for group: Group in groups[0]:
 				group.order = Config.ORDER_CHARGE
-			_drop_held_frames()

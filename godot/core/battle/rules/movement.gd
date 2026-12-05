@@ -326,7 +326,6 @@ static func _step_batch(battle: State, dt: float, rng: RandomNumberGenerator) ->
 			1: Charge.hit(battle, unit, target, rng)
 			2: CombatStep.advance_unit(battle, unit, target, unit.plan_distance, dt, rng)
 			3: battle.mark_gone(unit)
-			4: CombatStep.shoot_unit(battle, unit, target, rng)
 	battle.native_movement_steps += 1
 	battle.profiler.mark("ai_movement_combat")
 	if battle.use_spatial_index and battle.active_units.size() >= Config.SPATIAL_MIN_UNITS:

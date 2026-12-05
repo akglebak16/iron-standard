@@ -370,7 +370,13 @@ var shield_block: float:
 	set(value):
 		if _motion == null: _detached_shield_block = value
 		else: _motion.real_fields[MotionStore.R.SHIELD_BLOCK * _motion.capacity + battle_index] = value
-var accuracy: float = 0.0
+## A column (ADR-027, part 6b): the scatter of a shot per unit of distance.
+var _detached_accuracy: float = 0.0
+var accuracy: float:
+	get: return _detached_accuracy if _motion == null else _motion.real_fields[MotionStore.R.ACCURACY * _motion.capacity + battle_index]
+	set(value):
+		if _motion == null: _detached_accuracy = value
+		else: _motion.real_fields[MotionStore.R.ACCURACY * _motion.capacity + battle_index] = value
 var _detached_pierce: float = 0.0
 var pierce: float:
 	get: return _detached_pierce if _motion == null else _motion.real_fields[MotionStore.R.PIERCE * _motion.capacity + battle_index]
@@ -392,7 +398,14 @@ var anti_cavalry: bool:
 	set(value):
 		if _motion == null: _detached_anti_cavalry = value
 		else: _motion.integer_fields[MotionStore.I.ANTI_CAVALRY * _motion.capacity + battle_index] = int(value)
-var weapon_kind: String = ""
+var _weapon_kind_name := ""
+## The look and the missile of the weapon. A number in the WEAPON_KIND column (ADR-027, part 6b): its place in
+## MotionStore.WEAPON_KINDS (a thrown weapon, a crossbow), any other name 0.
+var weapon_kind: String:
+	get: return _weapon_kind_name
+	set(value):
+		_weapon_kind_name = value
+		if _motion != null: _motion.integer_fields[MotionStore.I.WEAPON_KIND * _motion.capacity + battle_index] = weapon_kind_number(value)
 ## Innate attack classification for troops without an equipped weapon.
 var _detached_blunt_melee: bool = false
 var blunt_melee: bool:
@@ -400,7 +413,13 @@ var blunt_melee: bool:
 	set(value):
 		if _motion == null: _detached_blunt_melee = value
 		else: _motion.integer_fields[MotionStore.I.BLUNT_MELEE * _motion.capacity + battle_index] = int(value)
-var projectile_damage_multiplier: float = 1.0
+## A column (ADR-027, part 6b): what an arrow that hits this fighter is multiplied by.
+var _detached_projectile_damage_multiplier: float = 1.0
+var projectile_damage_multiplier: float:
+	get: return _detached_projectile_damage_multiplier if _motion == null else _motion.real_fields[MotionStore.R.PROJECTILE_DAMAGE_MULTIPLIER * _motion.capacity + battle_index]
+	set(value):
+		if _motion == null: _detached_projectile_damage_multiplier = value
+		else: _motion.real_fields[MotionStore.R.PROJECTILE_DAMAGE_MULTIPLIER * _motion.capacity + battle_index] = value
 var _detached_blunt_melee_damage_multiplier: float = 1.0
 var blunt_melee_damage_multiplier: float:
 	get: return _detached_blunt_melee_damage_multiplier if _motion == null else _motion.real_fields[MotionStore.R.BLUNT_MELEE_DAMAGE_MULTIPLIER * _motion.capacity + battle_index]
@@ -499,6 +518,9 @@ func bind_motion(store: MotionStore) -> void:
 	store.integer_fields[MotionStore.I.BLUNT_MELEE * store.capacity + battle_index] = int(_detached_blunt_melee)
 	store.integer_fields[MotionStore.I.LAST_STAND_USED * store.capacity + battle_index] = int(_detached_last_stand_used)
 	store.integer_fields[MotionStore.I.KILLS * store.capacity + battle_index] = _detached_kills
+	store.real_fields[MotionStore.R.ACCURACY * store.capacity + battle_index] = _detached_accuracy
+	store.real_fields[MotionStore.R.PROJECTILE_DAMAGE_MULTIPLIER * store.capacity + battle_index] = _detached_projectile_damage_multiplier
+	store.integer_fields[MotionStore.I.WEAPON_KIND * store.capacity + battle_index] = weapon_kind_number(_weapon_kind_name)
 	_motion = store
 	_write_perks()
 
@@ -511,6 +533,10 @@ func _write_perks() -> void:
 static func damage_type_number(kind: String) -> int:
 	var known := MotionStore.DAMAGE_TYPES.find(kind)
 	return known if known >= 0 else MotionStore.DAMAGE_TYPES.size()
+
+## The number of a weapon kind in the WEAPON_KIND column: its place in MotionStore.WEAPON_KINDS, another name 0.
+static func weapon_kind_number(kind: String) -> int:
+	return maxi(0, MotionStore.WEAPON_KINDS.find(kind))
 
 func detach_motion() -> void:
 	if _motion == null: return
@@ -575,6 +601,8 @@ func detach_motion() -> void:
 	_detached_blunt_melee = blunt_melee
 	_detached_last_stand_used = last_stand_used
 	_detached_kills = kills
+	_detached_accuracy = accuracy
+	_detached_projectile_damage_multiplier = projectile_damage_multiplier
 	_motion = null
 
 func _init(unit_id: int, unit_side: int, at: Vector2, health: float, protection: float, unit_tier: int) -> void:
