@@ -29,7 +29,9 @@
     "blunt_melee_damage_multiplier",
     "leader_loss_chance",
     "last_stand",
-    "kill_heal"
+    "kill_heal",
+    "accuracy",
+    "projectile_damage_multiplier"
   ],
   "integer": [
     "id",
@@ -62,7 +64,8 @@
     "blunt_melee",
     "leader_bond",
     "last_stand_used",
-    "kills"
+    "kills",
+    "weapon_kind"
   ],
   "vector": [
     "slot_offset",
@@ -205,6 +208,11 @@
     "pierce",
     "blunt"
   ],
+  "weapon_kinds": [
+    "",
+    "throw",
+    "xbow"
+  ],
   "combat_parameters": [
     "REAR_ANGLE",
     "REAR_DAMAGE_MULTIPLIER",
@@ -316,6 +324,29 @@
     {
       "name": "BLUNT_PIERCE_CLASS_2",
       "value": "Equipment.DAMAGE_TYPE_ARMOR_PIERCE[Equipment.DAMAGE_TYPE_BLUNT][2]"
+    },
+    "AIM_VELOCITY_LEAD",
+    "SHOT_SPEED",
+    "THROW_SPEED",
+    "PROJECTILE_START_DELAY",
+    "PROJECTILE_START_HEIGHT",
+    "SHOT_BASE_SCATTER",
+    "AI_SHOOT_COOLDOWN_MIN",
+    "AI_SHOOT_COOLDOWN_MAX",
+    "PROJECTILE_HIT_HEIGHT",
+    "PROJECTILE_HIT_PADDING",
+    "SPATIAL_CELL_SIZE",
+    "SPATIAL_MIN_UNITS",
+    "ARROW_DAMAGE_MIN",
+    "ARROW_DAMAGE_MAX",
+    "TERRAIN_FOREST_HIT_CHANCE",
+    "TERRAIN_BRUSH_HIT_CHANCE",
+    "SIEGE_COVER_DEPTH",
+    "SIEGE_COVER_DAMAGE_MULTIPLIER",
+    "SIEGE_COVER_SKILL_SCALE",
+    {
+      "name": "PROJECTILE_BLOCK_CONTACT_X",
+      "value": "Combat.PROJECTILE_BLOCK_CONTACT_X"
     }
   ]
 }

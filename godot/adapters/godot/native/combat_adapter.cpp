@@ -17,6 +17,12 @@ void IronCombatKernel::_bind_methods() {
   ClassDB::bind_method(D_METHOD("strike", "columns", "groups", "terrain", "rng", "call"), &IronCombatKernel::strike);
   ClassDB::bind_method(D_METHOD("charge", "columns", "groups", "terrain", "rng", "call"), &IronCombatKernel::charge);
   ClassDB::bind_method(D_METHOD("block", "columns", "rng", "call"), &IronCombatKernel::block);
+  ClassDB::bind_method(D_METHOD("launch", "columns", "call"), &IronCombatKernel::launch);
+  ClassDB::bind_method(D_METHOD("resolve", "columns", "groups", "terrain", "gaps", "rng", "call"),
+                       &IronCombatKernel::resolve);
+  ClassDB::bind_method(D_METHOD("projectile_count"), &IronCombatKernel::projectile_count);
+  ClassDB::bind_method(D_METHOD("projectiles"), &IronCombatKernel::projectiles);
+  ClassDB::bind_method(D_METHOD("detach_sources", "columns", "retired"), &IronCombatKernel::detach_sources);
 }
 
 bool IronCombatKernel::configure(const PackedFloat64Array &parameters) {
@@ -301,6 +307,158 @@ int64_t IronCombatKernel::block(const Array &columns, const Ref<RandomNumberGene
   const bool blocked = kernel.block(int(c[0]), c[1], c[2] != 0, c[3] != 0);
   release();
   return blocked ? 1 : 0;
+}
+
+// State.launch_projectile of a shot GDScript made (the hero, the movement without the native batch). `call`: [source
+// row, his place in State.units, alive, x, y, side, origin x, y, impact x, y, damage, pierce, damage type, throwing,
+// crossbow, time, duration]; a source out of the columns has row -1 and his position and Unit.dead here, one without a
+// shooter also place -1. Reads no column: the count bounds the row.
+bool IronCombatKernel::launch(const Array &columns, const PackedFloat64Array &call) {
+  using CK = CombatKernel;
+  PackedVector2Array positions, velocities;
+  PackedFloat64Array reals;
+  PackedInt64Array integers;
+  if (call.size() != 17 || !bind(columns, positions, velocities, reals, integers))
+    return false;
+  const double *c = call.ptr();
+  for (int n = 0; n < 17; ++n)
+    if (!std::isfinite(c[n]))
+      return false;
+  if (!row(c[0], true) || c[1] != std::floor(c[1]) || c[1] < -1 || c[1] > 1e9 || (c[1] < 0 && c[0] >= 0) ||
+      (c[5] != 0 && c[5] != 1) || c[12] != std::floor(c[12]) || c[12] < 0 || c[12] > iron::battle::DAMAGE_OTHER ||
+      c[16] < 0)
+    return false;
+  const int64_t flags = (c[13] != 0 ? CK::SHOT_THROWING : 0) | (c[14] != 0 ? CK::SHOT_CROSSBOW : 0) |
+                        (c[2] != 0 ? CK::SHOT_SOURCE_ALIVE : 0);
+  kernel.projectiles.push({float(c[6]), float(c[7])}, {float(c[8]), float(c[9])}, c[15], c[16], c[10], c[11],
+                          int64_t(c[5]), int64_t(c[0]), int64_t(c[1]), {float(c[3]), float(c[4])}, int64_t(c[12]),
+                          flags);
+  return true;
+}
+
+// CombatStep.resolve_projectiles over the kernel's arrows. `groups`: per group [charge, formed, direction, wall], 0, 6
+// or 9 groups; `terrain`: State.terrain_context or empty; `gaps`: the siege wall's open gaps; `call`: [dt, spatial,
+// arena width, height, siege, wall x, siege skill]. The store handed over its reals and integers. Returns [landed,
+// reals, integers], or empty on a rejection with the packet, the arrows and the RNG untouched.
+Array IronCombatKernel::resolve(Array columns, const PackedFloat64Array &groups, const Dictionary &terrain,
+                                const PackedVector2Array &gaps, const Ref<RandomNumberGenerator> &rng,
+                                const PackedFloat64Array &call) {
+  PackedVector2Array positions, velocities;
+  PackedFloat64Array reals;
+  PackedInt64Array integers;
+  if (call.size() != 7 || rng.is_null() || !bind(columns, positions, velocities, reals, integers))
+    return {};
+  const double *c = call.ptr();
+  for (int n = 0; n < 7; ++n)
+    if (!std::isfinite(c[n]))
+      return {};
+  if (!(c[0] > 0) || c[2] <= 0 || c[3] <= 0)
+    return {};
+  if (groups.size() != 0 && groups.size() != 6 * 4 && groups.size() != 9 * 4)
+    return {};
+  const double *g = groups.ptr();
+  const int group_count = int(groups.size() / 4);
+  for (int n = 0; n < group_count; ++n)
+    if (!std::isfinite(g[n * 4 + 2]))
+      return {};
+  const int64_t arrows = kernel.projectiles.size();
+  for (int64_t k = 0; k < arrows; ++k)
+    if (kernel.projectiles.source[k] >= kernel.count)
+      return {};
+  const Vector2 *gap = gaps.ptr();
+  for (int64_t n = 0; n < gaps.size(); ++n)
+    if (!gap[n].is_finite())
+      return {};
+  if (!read_terrain(terrain))
+    return {};
+  kernel.group_count = group_count;
+  for (int n = 0; n < group_count; ++n) {
+    kernel.groups[n] = {g[n * 4] != 0, g[n * 4 + 1] != 0, g[n * 4 + 2]};
+    kernel.walls[n] = g[n * 4 + 3] != 0;
+  }
+  kernel.siege = c[4] != 0;
+  kernel.wall_x = c[5];
+  kernel.siege_skill = c[6];
+  kernel.wall_gaps.resize(gaps.size());
+  for (int64_t n = 0; n < gaps.size(); ++n)
+    kernel.wall_gaps[n] = {gap[n].x, gap[n].y};
+  columns[3] = Variant();
+  columns[4] = Variant();
+  const iron::battle::TerrainGrid grid = kernel.terrain;
+  const bool relief = kernel.relief;
+  borrow(reinterpret_cast<iron::Vec2 *>(const_cast<Vector2 *>(positions.ptr())), nullptr, reals.ptrw(),
+         integers.ptrw(), kernel.capacity, kernel.count);
+  kernel.terrain = grid;
+  kernel.relief = relief;
+  kernel.external_history = -1;
+  use_random(rng);
+  kernel.resolve(c[0], c[1] != 0, {float(c[2]), float(c[3])});
+  release();
+  Array out;
+  out.push_back(arrows - kernel.projectiles.size());
+  out.push_back(reals);
+  out.push_back(integers);
+  return out;
+}
+
+// The arrows in flight for the view and the tests: [origins, impacts, per arrow [time, duration, damage, pierce], per
+// arrow [side, source row, place in State.units, damage type, flags], positions of shooters out of the columns].
+Array IronCombatKernel::projectiles() const {
+  const CombatKernel::Projectiles &pool = kernel.projectiles;
+  const int64_t n = pool.size();
+  PackedVector2Array origins, impacts, sources;
+  PackedFloat64Array reals;
+  PackedInt64Array integers;
+  origins.resize(n);
+  impacts.resize(n);
+  sources.resize(n);
+  reals.resize(n * 4);
+  integers.resize(n * 5);
+  Vector2 *o = origins.ptrw(), *m = impacts.ptrw(), *a = sources.ptrw();
+  double *r = reals.ptrw();
+  int64_t *i = integers.ptrw();
+  for (int64_t k = 0; k < n; ++k) {
+    o[k] = Vector2(pool.origin[k].x, pool.origin[k].y);
+    m[k] = Vector2(pool.impact[k].x, pool.impact[k].y);
+    a[k] = Vector2(pool.source_at[k].x, pool.source_at[k].y);
+    r[k * 4] = pool.time[k];
+    r[k * 4 + 1] = pool.duration[k];
+    r[k * 4 + 2] = pool.damage[k];
+    r[k * 4 + 3] = pool.pierce[k];
+    i[k * 5] = pool.side[k];
+    i[k * 5 + 1] = pool.source[k];
+    i[k * 5 + 2] = pool.history[k];
+    i[k * 5 + 3] = pool.damage_type[k];
+    i[k * 5 + 4] = pool.flags[k];
+  }
+  Array out;
+  out.push_back(origins);
+  out.push_back(impacts);
+  out.push_back(reals);
+  out.push_back(integers);
+  out.push_back(sources);
+  return out;
+}
+
+// State.compact_inactive, before the store drops the rows `retired` (ascending): reads the columns only.
+bool IronCombatKernel::detach_sources(const Array &columns, const PackedInt32Array &retired) {
+  PackedVector2Array positions, velocities;
+  PackedFloat64Array reals;
+  PackedInt64Array integers;
+  if (!bind(columns, positions, velocities, reals, integers))
+    return false;
+  const int32_t *rows = retired.ptr();
+  const int64_t n = retired.size();
+  for (int64_t k = 0; k < n; ++k)
+    if (rows[k] < 0 || rows[k] >= kernel.count || (k > 0 && rows[k] <= rows[k - 1]))
+      return false;
+  if (kernel.projectiles.size() == 0)
+    return true;
+  borrow(reinterpret_cast<iron::Vec2 *>(const_cast<Vector2 *>(positions.ptr())), nullptr,
+         const_cast<double *>(reals.ptr()), const_cast<int64_t *>(integers.ptr()), kernel.capacity, kernel.count);
+  kernel.detach_sources(rows, int(n));
+  release();
+  return true;
 }
 
 void register_combat_kernel() { ClassDB::register_class<IronCombatKernel>(); }

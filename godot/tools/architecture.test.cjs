@@ -147,8 +147,8 @@ assert(manifestIssues({...owned,ruleOwners:[moraleRule,moraleRule]}).some(e=>e.i
   const damage = rules.find(r => r.rule === 'battle-damage'), arrows = rules.find(r => r.rule === 'battle-projectiles');
   for (const live of [damage, arrows]) {
     assert.equal(live.adr, 'ADR-027');
-    // Part 6a (#337) turned the damage native with its kernel and comparison; the arrows wait for part 6b.
-    assert.equal(live.phase, live === damage ? 'native' : 'reference', `${live.rule}: each part turns native with its kernel and comparison`);
+    // Part 6a (#337) turned the damage native with its kernel and comparison, part 6b (#344) the arrows.
+    assert.equal(live.phase, 'native', `${live.rule}: each part turns native with its kernel and comparison`);
     for (const file of ['core/battle/api/native/combat_kernel.hpp','core/battle/simulation/native/combat_parameters.hpp','core/battle/api/combat_parameters.gd'])
       assert(live.owners.native.includes(file), `${live.rule}: ${file}`);
     // Read elsewhere: by the movement kernel, the field assessment, the shield marker, Unit, the hero's own blow and
