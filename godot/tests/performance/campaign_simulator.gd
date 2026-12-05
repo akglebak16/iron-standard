@@ -24,6 +24,10 @@ extends RefCounted
 ## or vassal rides within JOIN_RADIUS of them (guarded), how much of it they spend where the outlaws on the threat map are at
 ## least as strong as the caravan, and every caravan in danger (an outlaw hunts it or it flees) the way #313 follows lords:
 ## an own lord or vassal near enough to turn it, one that reached it, and whether the caravan was lost.
+## Since #316 (joint hunts, DESIGN.md §5.7) it follows every hunt of a map party (`state = "hunt"` after a party): how many
+## hunted it at once, whether no hunter could have taken it alone (a strong target), whether the hunters caught it (a fight
+## with them, or a meeting settled on the spot) and won, and the lords and vassals lost on the hunt. On code with joint hunts
+## it also follows each gathering (goal "gather") and the parties that answer it (goal "rally"): struck or given up.
 const ContentLoader = preload("res://adapters/content/catalog_loader.gd")
 const WorldState = preload("res://core/campaign/world/world_state.gd")
 const EuropeData = preload("res://core/campaign/data/europe_data.gd")
@@ -49,6 +53,8 @@ const HELP_RADIUS := 400.0          # a free party this close to a fight could h
 const JOIN_RADIUS := 90.0           # world_skirmish.hour_tick takes in parties this close
 const SKIRMISH_LOSS := 0.06          # world_skirmish.LOSS: share a side loses per hour against equal strength
 const CARAVAN_ARRIVE := 60.0        # a caravan gone this close to its destination arrived; elsewhere it was taken
+const HUNT_RATIO := 0.75            # GOAL_PROFILES hunt_ratio of lords, vassals: a lone hunter takes a target this much weaker
+const HUNT_REACH := 30.0            # a hunted party gone with a hunter this close was taken in a meeting settled on the spot
 
 var world: RefCounted
 var steps := 0
@@ -98,6 +104,11 @@ var _caravan_log := {"seen": 0, "arrived": 0, "taken": 0, "taken_guarded": 0, "t
 var _caravan_time := {"steps": 0, "guarded": 0, "sampled": 0, "threat": 0, "threat_guarded": 0}
 var _cdanger := {}      # caravan id -> danger episode {t0, foe, own, near, met, quiet, chased, lost}
 var _cdanger_log: Array = []
+var _hunts := {}        # target id -> hunt episode (#316) {t0, tkind, hunters: {id: noble}, n, strong, quiet, near, fight, side, ...}
+var _hunt_log: Array = []
+var _hunt_fights := {}  # fight id -> [hunt episodes waiting for its outcome]
+var _gathers := {}      # leader id -> gathering (#316) {t0, tid, helpers: {id: arrived}}
+var _gather_log: Array = []
 var heat_cols := 0
 var heat_rows := 0
 var heat_lords := PackedInt32Array()
@@ -243,6 +254,7 @@ func observe_step() -> void:
 	_observe_fights()
 	_observe_danger()
 	_observe_caravans()
+	_observe_hunts()
 
 ## New fights of world_skirmish with the parties they started with (contact happens inside the step).
 func _observe_fight_starts() -> void:
@@ -839,6 +851,13 @@ func _close_fight(id: int) -> void:
 		if world.roster.party_by_id(pid).is_empty():
 			rec.jlost[pid] = true  # a lord or vassal that joined and fell with the fight (#314)
 	_fight_log.append(rec)
+	for e in _hunt_fights.get(id, []):
+		e.won = int(rec.winner) >= 0 and int(rec.winner) != int(e.side)
+		for hid in e.hunters:
+			if e.hunters[hid] and world.roster.party_by_id(hid).is_empty():
+				e.lost_nobles = int(e.get("lost_nobles", 0)) + 1
+		_hunt_log.append(e)
+	_hunt_fights.erase(id)
 	for pid in _danger.keys():
 		var e: Dictionary = _danger[pid]
 		if e.get("fight") == id:
@@ -930,6 +949,195 @@ func _foreign_helper_at(p: Dictionary, hunters: Array, nobles: Array) -> bool:
 			if world.roster.hostile(o, h):
 				return true
 	return false
+
+## After every step (#316): hunts after map parties. An episode starts when a party hunts another (state "hunt", tid) and
+## takes in every party that hunts the same target while it lasts. Strong: no hunter could have taken the target alone (the
+## target was at least HUNT_RATIO of the hunter's strength when the hunter joined). The episode ends caught — in a fight with
+## a hunter (its outcome when the fight closes), or the target gone with a hunter within HUNT_REACH (a meeting settled on the
+## spot: taken), or the hunters at hand gone instead (beaten) — or escaped after an hour nobody hunts it. Lords and vassals
+## lost on the hunt are counted. Gatherings (goal "gather", code with joint hunts) are watched first: one that ends with its
+## leader hunting the target struck, and the hunt of that target is marked as gathered.
+func _observe_hunts() -> void:
+	var by_id := {}
+	var on := {}       # target id -> its hunters this step
+	var rallies := {}  # leader id -> parties riding to its gathering
+	for p in world.roster.parties:
+		by_id[int(p.id)] = p
+		var g := String(p.get("goal", ""))
+		if g == "gather" and p.get("gid") != null:
+			var r: Variant = _gathers.get(int(p.id))
+			if r == null or int(r.tid) != int(p.gid):
+				if r != null:
+					_end_gather(int(p.id), {})
+				_gathers[int(p.id)] = {"t0": steps, "tid": int(p.gid), "helpers": {}, "struck_helpers": 0, "struck": false}
+		elif g == "rally" and p.get("gid") != null:
+			if rallies.has(int(p.gid)):
+				rallies[int(p.gid)].append(p)
+			else:
+				rallies[int(p.gid)] = [p]
+		if p.state == "hunt" and p.get("tid") != null and p.get("fight") == null:
+			var t := int(p.tid)
+			if on.has(t):
+				on[t].append(p)
+			else:
+				on[t] = [p]
+	for lid in _gathers.keys():
+		var r: Dictionary = _gathers[lid]
+		var leader: Dictionary = by_id.get(lid, {})
+		if not leader.is_empty() and String(leader.get("goal", "")) == "gather" and leader.get("gid") != null and int(leader.gid) == int(r.tid):
+			for h in rallies.get(lid, []):
+				var near: bool = Vector2(h.x - leader.x, h.y - leader.y).length() <= JOIN_RADIUS
+				r.helpers[int(h.id)] = bool(r.helpers.get(int(h.id), false)) or near
+			continue
+		_end_gather(lid, by_id)
+	for t in on:
+		var target: Dictionary = by_id.get(t, {})
+		if target.is_empty():
+			continue
+		var ts: float = world.roster.strength_of(target)
+		var e: Variant = _hunts.get(t)
+		if e == null:
+			e = {"t0": steps, "tkind": String(target.kind), "hunters": {}, "n": 0, "strong": true, "quiet": 0, "near": {},
+				"fight": null, "side": -1, "caught": false, "won": false, "lost_nobles": 0, "gathered": false}
+			_hunts[t] = e
+		e.quiet = 0
+		e.n = maxi(int(e.n), on[t].size())
+		e.near = {}
+		for h in on[t]:
+			if not e.hunters.has(int(h.id)):
+				e.hunters[int(h.id)] = Rules.is_noble(h)
+				if ts < HUNT_RATIO * world.roster.strength_of(h):
+					e.strong = false
+			if Vector2(h.x - target.x, h.y - target.y).length() <= HUNT_REACH:
+				e.near[int(h.id)] = true
+	for t in _hunts.keys():
+		if on.has(t):
+			continue
+		var e: Dictionary = _hunts[t]
+		var target: Dictionary = by_id.get(t, {})
+		var near_alive := false
+		for hid in e.near:
+			if by_id.has(hid):
+				near_alive = true
+		if target.is_empty():
+			if not e.near.is_empty():
+				e.caught = true
+				e.won = near_alive
+			_end_hunt(t, by_id)
+			continue
+		if target.get("fight") != null:
+			var sk: Dictionary = world.skirmish.fight_of(target)
+			var mine := false
+			for hid in e.hunters:
+				var h: Dictionary = by_id.get(hid, {})
+				if not h.is_empty() and h.get("fight") == target.fight:
+					mine = true
+					break
+			if mine and not sk.is_empty():
+				e.caught = true
+				e.fight = int(sk.id)
+				e.side = 0 if target.id in sk.A else 1
+				_hunts.erase(t)
+				if _hunt_fights.has(int(sk.id)):
+					_hunt_fights[int(sk.id)].append(e)
+				else:
+					_hunt_fights[int(sk.id)] = [e]
+			else:
+				_end_hunt(t, by_id)  # caught by someone else
+			continue
+		if not e.near.is_empty() and not near_alive:
+			e.caught = true  # the hunters at hand lost a meeting settled on the spot
+			_end_hunt(t, by_id)
+			continue
+		e.quiet = int(e.quiet) + 1
+		if int(e.quiet) >= 5:
+			_end_hunt(t, by_id)
+
+func _end_hunt(t: int, by_id: Dictionary) -> void:
+	var e: Dictionary = _hunts[t]
+	_hunts.erase(t)
+	for hid in e.hunters:
+		if e.hunters[hid] and not by_id.has(hid) and world.roster.party_by_id(hid).is_empty():
+			e.lost_nobles = int(e.lost_nobles) + 1
+	_hunt_log.append(e)
+
+## A gathering is over (#316): struck when its leader hunts the target now; the hunt of that target is marked as gathered.
+func _end_gather(lid: int, by_id: Dictionary) -> void:
+	var r: Dictionary = _gathers[lid]
+	_gathers.erase(lid)
+	r.hours = (steps - int(r.t0)) * 0.2
+	var leader: Dictionary = by_id.get(lid, {})
+	r.struck = not leader.is_empty() and leader.state == "hunt" and leader.get("tid") != null and int(leader.tid) == int(r.tid)
+	if r.struck:
+		for hid in r.helpers:
+			var h: Dictionary = by_id.get(hid, {})
+			if not h.is_empty() and h.state == "hunt" and h.get("tid") != null and int(h.tid) == int(r.tid):
+				r.struck_helpers = int(r.struck_helpers) + 1
+		if _hunts.has(int(r.tid)):
+			_hunts[int(r.tid)].gathered = true
+		else:
+			_hunts[int(r.tid)] = {"t0": steps, "tkind": "", "hunters": {}, "n": 0, "strong": true, "quiet": 0, "near": {},
+				"fight": null, "side": -1, "caught": false, "won": false, "lost_nobles": 0, "gathered": true}
+	_gather_log.append(r)
+
+## Hunts and gatherings folded into the numbers of the summary (#316). "Noble" hunts have a lord or vassal among the hunters.
+func _hunt_summary() -> Dictionary:
+	for id in _fights.keys():
+		_close_fight(id)
+	for t in _hunts.keys():
+		_end_hunt(t, {})
+	for e in _hunt_fights.values():
+		_hunt_log.append_array(e)
+	_hunt_fights = {}
+	for lid in _gathers.keys():
+		_end_gather(lid, {})
+	var out := {}
+	for k in ["hunts", "hunts_joint", "hunts_strong", "hunts_caught", "hunts_won", "joint_caught", "joint_won", "strong_caught",
+			"strong_won", "hunts_lost_nobles", "hunts_bandit", "bandit_caught", "bandit_won", "hunts_gathered", "gathered_caught",
+			"gathered_won", "gathers", "gathers_struck", "gather_helpers", "gather_helpers_arrived", "gather_struck_helpers"]:
+		out[k] = 0
+	out.gather_hours_mean = 0.0
+	for e in _hunt_log:
+		if e.hunters.is_empty() and not e.gathered:
+			continue
+		var noble: bool = e.hunters.values().has(true) or e.gathered
+		if not noble:
+			out.hunts_bandit += 1
+			if e.caught:
+				out.bandit_caught += 1
+				if e.won:
+					out.bandit_won += 1
+			continue
+		out.hunts += 1
+		out.hunts_lost_nobles += int(e.lost_nobles)
+		var joint: bool = int(e.n) >= 2
+		var strong: bool = e.strong and not e.hunters.is_empty()
+		out.hunts_joint += 1 if joint else 0
+		out.hunts_strong += 1 if strong else 0
+		out.hunts_gathered += 1 if e.gathered else 0
+		if e.caught:
+			out.hunts_caught += 1
+			out.joint_caught += 1 if joint else 0
+			out.strong_caught += 1 if strong else 0
+			out.gathered_caught += 1 if e.gathered else 0
+			if e.won:
+				out.hunts_won += 1
+				out.joint_won += 1 if joint else 0
+				out.strong_won += 1 if strong else 0
+				out.gathered_won += 1 if e.gathered else 0
+	for r in _gather_log:
+		out.gathers += 1
+		out.gather_hours_mean += float(r.hours)
+		out.gather_helpers += r.helpers.size()
+		out.gather_helpers_arrived += r.helpers.values().filter(func(v): return v).size()
+		if r.struck:
+			out.gathers_struck += 1
+			out.gather_struck_helpers += int(r.struck_helpers)
+	out.gather_hours_mean /= maxf(1.0, out.gathers)
+	out.hunt_caught_rate = float(out.hunts_caught) / maxf(1.0, out.hunts)
+	out.hunt_won_rate = float(out.hunts_won) / maxf(1.0, out.hunts_caught)
+	out.strong_won_rate = float(out.strong_won) / maxf(1.0, out.strong_caught)
+	return out
 
 func _end_danger(pid: int) -> void:
 	var e: Dictionary = _danger[pid]
@@ -1301,6 +1509,7 @@ func report(seed_value: int, days: int) -> Dictionary:
 	var help := _help_summary()
 	help.merge(_danger_summary())
 	help.merge(_caravan_summary())
+	help.merge(_hunt_summary())
 	var summary := {
 		"seed": seed_value, "days": days, "hours": hours, "wall_seconds": wall_usec / 1e6,
 		"wars_declared": declared.size(), "wars_peace": peace.size(), "wars_ended": ended.size(), "war_days_mean": mean_dur,

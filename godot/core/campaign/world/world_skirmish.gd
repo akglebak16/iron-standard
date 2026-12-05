@@ -7,6 +7,9 @@ extends RefCounted
 ## Since #314 one rule picks the side of a party everywhere (join_side): the neighbours a fight starts with (contact), those
 ## who join it later (hour_tick), and the parties of the map that ride to help it (party_goals.gd, assist and rescue) — the
 ## enemy of my enemy, whatever its faction.
+## Since #316 the instant rally of the browser AI (warRally: every own party within 160 went after the target of a hunt) is
+## gone: parties hunt together by a gathering and a joint strike (party_ai.gd, party_goals.gd), and the friendly strength
+## nearby (ally_strength) is weighed only for flight, defence and the player's party, not for hunts.
 const Rules = preload("res://core/campaign/world/party_rules.gd")
 const Roster = preload("res://core/campaign/world/party_roster.gd")
 
@@ -236,7 +239,8 @@ func has_fight(id: Variant) -> bool:
 			return true
 	return false
 
-## Friendly strength nearby, weighed when a party decides whether to attack.
+## Friendly strength nearby: weighed for flight and defence, and against the player's party, whose battle the neighbours join
+## (helpers). Since #316 not for hunts after map parties: there only the pack counts (party_goals.gd).
 func ally_strength(p: Dictionary) -> float:
 	var s := 0.0
 	var px: float = p.x
@@ -247,21 +251,6 @@ func ally_strength(p: Dictionary) -> float:
 		if not is_same(o, p) and o.fac == p.fac and not o.hide and not o.get("fight") and not o.get("army", false) and o.kind != "caravan" and o.kind != "camp" and Vector2(o.x - px, o.y - py).length() < 150.0:
 			s += roster.strength_of(o) * 0.85
 	return s
-
-## Neighbours of the same side go after the same target.
-func rally(p: Dictionary, tgt: Dictionary) -> void:
-	for o in roster.parties:
-		if o == p or o.fac != p.fac or o.hide or o.get("fight") or o.get("army", false) or o.kind == "caravan" or o.kind == "camp" or o.get("lock", false) or o.state == "hunt":
-			continue
-		if Vector2(o.x - p.x, o.y - p.y).length() > 160.0:
-			continue
-		o.state = "hunt"
-		o.tid = tgt.id
-		o.tpl = false
-		o.goal = "hunt"  # the rallied party takes the same goal (party_goals.gd), its hold time starts now
-		o.gid = tgt.id
-		o.ga = 0.0
-		roster.path_to(o, tgt.x, tgt.y)
 
 # ---------- the player joins a fight between map parties ----------
 

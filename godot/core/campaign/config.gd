@@ -167,15 +167,26 @@ const GOAL_ASSIST_IN_TIME := Vector2(0.75, 1.25) # hours on the way / hours the 
 # a caravan that an outlaw hunts or that flees calls and runs to own parties the same way.
 const GOAL_FLEE_FRIEND_MIN := 90.0    # an own party closer than this is already at hand (world_skirmish.hour_tick joins at 90)
 const GOAL_FLEE_FRIEND_ODDS := 1.0    # it is a haven when together they are at least this share of the enemy's strength
+# Joint hunts (#316, DESIGN.md §5.7.10): a hunt counts the strength of the parties that hunt the same target (the pack), not of
+# every own party nearby. A lord or vassal that sees an enemy too strong for it alone gathers own parties at its place (goal
+# "gather"); lords and vassals that see the gathering answer it (goal "rally") and ride there; once the gathered are strong
+# enough, all who answered hunt the target at once. A gathering nobody answers, or that waits too long, is given up.
+const GOAL_PACK_RANGE := 260.0         # hunters of the same target this close to it make the pack (the sight)
+const GOAL_GATHER_MAX := 2.5           # enemies up to this many own strengths are worth a gathering
+const GOAL_GATHER_RADIUS := 90.0       # parties this close to the gatherer have gathered (world_skirmish.hour_tick joins at 90)
+const GOAL_GATHER_HOURS := 6.0         # a gathering is given up after this long without the strike
+const GOAL_GATHER_ANSWER_HOURS := 2.0  # ... and after this long when nobody answers it
+const GOAL_GATHER_NEED := Vector2(0.6, 1.0) # target / (gathered × hunt_ratio): help least needed at x (GOAL_ASSIST_NEED_FLOOR), fully at y
+const GOAL_GATHER_ODDS := Vector2(0.6, 1.0) # (gathered + the helper) × hunt_ratio / target: no answer at x, the strike at y
 # Goal weights by kind of party (data, not code). Missing goals weigh 0. hunt_ratio / flee_ratio are strength
 # thresholds relative to own strength, sight / flee_sight the radii. outlaws_only: only bandits and the dead are feared;
 # map_pressure false: only an enemy in sight makes the party flee (caravans would otherwise run from every band around).
 # Stage 3 multiplies these by traits and difficulty.
 const GOAL_PROFILES := {
 	"lord": {"hunt": 1.0, "flee": 1.0, "defend": 0.9, "patrol": 0.45, "raid": 0.5, "rest": 0.5, "escort": 0.7, "assist": 1.0,
-		"hunt_ratio": 0.75, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0},
+		"gather": 0.8, "rally": 0.9, "hunt_ratio": 0.75, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0},
 	"vassal": {"hunt": 1.0, "flee": 1.0, "defend": 0.6, "patrol": 0.45, "escort": 0.7, "follow": 0.45, "rest": 0.4, "assist": 0.9,
-		"hunt_ratio": 0.75, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0},
+		"gather": 0.8, "rally": 0.9, "hunt_ratio": 0.75, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0},
 	"bandit": {"hunt": 1.0, "flee": 1.0, "roam": 0.4,
 		"hunt_ratio": 0.9, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0},
 	"caravan": {"flee": 1.0, "hunt_ratio": 0.75, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0, "outlaws_only": true,
