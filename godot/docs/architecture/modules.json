@@ -56,6 +56,20 @@
         "native": ["tests/integration/test_native_projectiles.gd"]
       },
       "symbols": ["AIM_VELOCITY_LEAD", "SHOT_SPEED", "THROW_SPEED", "PROJECTILE_START_DELAY", "PROJECTILE_START_HEIGHT", "SHOT_BASE_SCATTER", "PROJECTILE_THROW_WEAPON", "PROJECTILE_CROSSBOW_WEAPON", "PROJECTILE_HIT_HEIGHT", "PROJECTILE_HIT_PADDING", "ARROW_DAMAGE_MIN", "ARROW_DAMAGE_MAX", "AI_SHOOT_COOLDOWN_MIN", "AI_SHOOT_COOLDOWN_MAX"]
+    },
+    {
+      "rule": "battle-group-slots",
+      "adr": "ADR-028",
+      "phase": "native",
+      "owners": {
+        "reference": ["core/battle/model/state.gd", "core/battle/rules/movement.gd"],
+        "native": ["core/battle/model/state.gd", "core/battle/rules/movement.gd", "core/battle/api/native/movement_kernel.hpp", "core/battle/api/native/combat_kernel.hpp", "adapters/godot/native/movement_adapter.cpp", "adapters/godot/native/combat_adapter.cpp"]
+      },
+      "checks": {
+        "reference": [],
+        "native": ["tests/integration/test_native_movement.gd"]
+      },
+      "symbols": ["MAX_GROUPS", "slot_of", "GROUP_FIELDS", "formation_centers"]
     }
   ],
   "allowedRoots": ["core", "runtime", "apps", "adapters", "content", "tests", "docs", "tools"],

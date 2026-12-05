@@ -162,4 +162,34 @@ assert(manifestIssues({...owned,ruleOwners:[moraleRule,moraleRule]}).some(e=>e.i
   assert.deepEqual(arrows.checks.native, ['tests/integration/test_native_projectiles.gd']);
   assert(arrows.owners.reference.every(file => damage.owners.reference.includes(file)));
 }
+// ADR-028 (#348): the group slot table (its length, the slot of a row, the group record, the fitted centres) lives in
+// the reference, the movement and combat kernels and their adapters only; a third table would drift from the packing.
+{
+  const slotRule = {rule:'battle-group-slots',adr:'ADR-028',phase:'native',symbols:['MAX_GROUPS','slot_of','formation_centers'],
+    owners:{reference:['core/a/state.gd','core/a/movement.gd'],native:['core/a/state.gd','core/a/movement.gd','core/a/native/movement_kernel.hpp']},
+    checks:{reference:[],native:['tests/test_native_movement.gd']}};
+  const slotted = {...manifest,ruleOwners:[slotRule]};
+  const sources = {'core/a/state.gd':'var formation_centers := PackedVector2Array()','core/a/movement.gd':'var center = battle.formation_centers[0]',
+    'core/a/native/movement_kernel.hpp':'#include <vector>\nstatic constexpr int MAX_GROUPS = 9;\nint slot_of(int row) { return row * 3; }',
+    'tests/test_native_movement.gd':'var center = battle.formation_centers[0]'};
+  assert.equal(analyze(new Map(Object.entries(sources)),slotted).filter(i=>i.rule==='rule-owner').length,0);
+  assert(analyze(new Map(Object.entries({...sources,'core/a/commander.gd':'var line = battle.formation_centers[command * 3]'})),slotted)
+    .some(i=>i.rule==='rule-owner'&&i.target==='battle-group-slots:formation_centers'));
+  assert(analyze(new Map(Object.entries({...sources,'core/a/native/morale_kernel.hpp':'#include <vector>\nint sums[MAX_GROUPS];'})),slotted)
+    .some(i=>i.rule==='rule-owner'&&i.target==='battle-group-slots:MAX_GROUPS'));
+  const {['tests/test_native_movement.gd']:_, ...unchecked} = sources;
+  assert(analyze(new Map(Object.entries(unchecked)),slotted).some(i=>i.rule==='rule-owner'&&i.target==='battle-group-slots:missing'));
+  assert.deepEqual(manifestIssues({...owned,ruleOwners:[moraleRule,slotRule]}),[]);
+  const live = JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'../docs/architecture/modules.json'),'utf8'))
+    .ruleOwners.find(r => r.rule === 'battle-group-slots');
+  assert.equal(live.adr, 'ADR-028');
+  assert.equal(live.phase, 'native');
+  for (const file of ['core/battle/model/state.gd','core/battle/rules/movement.gd','core/battle/api/native/movement_kernel.hpp',
+    'core/battle/api/native/combat_kernel.hpp','adapters/godot/native/movement_adapter.cpp','adapters/godot/native/combat_adapter.cpp'])
+    assert(live.owners.native.includes(file), `battle-group-slots: ${file}`);
+  assert.deepEqual(live.checks.native, ['tests/integration/test_native_movement.gd']);
+  // The kind of a group is read everywhere (HUD, rendering, reinforcements, the commander): never a slot symbol.
+  for (const shared of ['GROUP_KINDS','ALL_GROUPS','GROUP_INFANTRY','GROUP_ARCHERS','GROUP_CAVALRY','group_kind','group_of'])
+    assert(!live.symbols.includes(shared), `battle-group-slots: ${shared}`);
+}
 console.log('Architecture checker negative tests passed');
