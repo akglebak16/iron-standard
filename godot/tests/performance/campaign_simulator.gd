@@ -209,6 +209,7 @@ func _note_help_step(p: Dictionary, g: String) -> void:
 ## After every world step (0.2 h): goal and state changes per party, flights.
 func observe_step() -> void:
 	steps += 1
+	_observe_trips()
 	for p in world.roster.parties:
 		if p.kind == "camp":
 			continue
@@ -403,7 +404,67 @@ func _caravan_summary() -> Dictionary:
 	out.cdanger_near_met_rate = float(out.cdanger_near_met) / maxf(1.0, out.cdanger_near)
 	out.cdanger_lost_rate = float(out.cdanger_lost) / maxf(1.0, _cdanger_log.size())
 	out.cdanger_met_lost_rate = float(out.cdanger_met_lost) / maxf(1.0, out.cdanger_met)
+	out.merge(_trip_summary())
 	return out
+
+## Safe routes (#318, DESIGN.md §5.7.11): every trip of a lord or vassal riding to rest (goal "rest", state "travel", not in
+## a faction campaign) is followed like a caravan: in how many of its steps the enemies it fears are at least as strong as
+## it at its place on the threat map, whether a fight caught it on the way, and whether it was lost before the trip ended.
+## The threat map only when the step has built it already (as for the caravans). The routes the world checked and the
+## detours it made come from world.roster.route when the world has it: the same observer runs on main, with zeros there.
+var _trips := {}  # party id -> {caught}
+var _trip_log := {"trips": 0, "steps": 0, "sampled": 0, "threat": 0, "caught": 0, "lost": 0, "lost_caught": 0}
+
+func _observe_trips() -> void:
+	var m: ThreatMap = world.threat if world.get("_threat_built") == world.get("_threat_step") else null
+	var foes := {}
+	var now := {}
+	for p in world.roster.parties:
+		var id := int(p.id)
+		now[id] = true
+		if not Rules.is_noble(p) or p.get("army", false):
+			continue
+		var on: bool = p.get("goal", "") == "rest" and p.state == "travel" and not p.hide
+		var t: Variant = _trips.get(id)
+		if t == null:
+			if not on or p.get("fight"):
+				continue
+			t = {"caught": false}
+			_trips[id] = t
+			_trip_log.trips += 1
+		if p.get("fight"):
+			if not t.caught:
+				t.caught = true
+				_trip_log.caught += 1
+			continue
+		if not on:
+			_trips.erase(id)
+			continue
+		_trip_log.steps += 1
+		if m != null:
+			_trip_log.sampled += 1
+			if not foes.has(p.fac):
+				foes[p.fac] = world.threat_enemies(p.fac)
+			if m.threat(p.x, p.y, foes[p.fac]) >= maxf(0.001, world.roster.strength_of(p)):
+				_trip_log.threat += 1
+	for id in _trips.keys():
+		if not now.has(id):
+			_trip_log.lost += 1
+			if _trips[id].caught:
+				_trip_log.lost_caught += 1
+			_trips.erase(id)
+
+## Trip and route numbers of the summary (#318).
+func _trip_summary() -> Dictionary:
+	var r: Variant = world.roster.get("route")
+	var kinds: Dictionary = r.by_kind if r != null else {}
+	return {"trips": _trip_log.trips, "trips_caught": _trip_log.caught, "trips_lost": _trip_log.lost,
+		"trips_lost_caught": _trip_log.lost_caught, "trips_caught_share": float(_trip_log.caught) / maxf(1.0, _trip_log.trips),
+		"trip_threat_share": float(_trip_log.threat) / maxf(1.0, _trip_log.sampled),
+		"route_checked": int(r.checked) if r != null else 0, "route_dangerous": int(r.dangerous) if r != null else 0,
+		"route_detours": int(r.detours) if r != null else 0, "route_detours_caravan": int(kinds.get("caravan", 0)),
+		"route_detours_noble": int(kinds.get("lord", 0)) + int(kinds.get("vassal", 0)),
+		"route_kept": r.kept.duplicate() if r != null and r.get("kept") != null else {}}
 
 ## A flight of the current AI: where it runs (end of its path) against the threat-map alternative.
 func _measure_flee(p: Dictionary) -> void:

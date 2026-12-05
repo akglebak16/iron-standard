@@ -32,6 +32,8 @@ var info := {}  # troop id -> {tier, mounted, pw}
 var parties: Array = []
 ## (party) -> void, called before a party leaves the map; world_wars counts the lords a state at war loses (stage 2d).
 var on_remove: Callable = Callable()
+## Safe routes (safe_route.gd, #318): caravans and parties riding to rest go round danger; null lays every route direct.
+var route: RefCounted = null
 var _next_party_id := 1000000  # party ids stay clear of settlement ids
 
 func _init(world_map: WorldMap, seed_value: int, troops: Catalog, faction_definitions: FactionCatalog) -> void:
@@ -248,7 +250,7 @@ func move_along(p: Dictionary, dh: float) -> bool:
 	return p.pi >= p.path.size()
 
 func _path_to(p: Dictionary, x: float, y: float) -> bool:
-	var found = map.paths.find_path(p.x, p.y, x, y)
+	var found = route.find(p, x, y) if route != null else map.paths.find_path(p.x, p.y, x, y)
 	p.path = found if found != null else []
 	p.pi = 0
 	return found != null
