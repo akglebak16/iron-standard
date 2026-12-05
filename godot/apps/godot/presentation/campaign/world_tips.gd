@@ -10,8 +10,8 @@ const TravelPace = preload("res://core/campaign/world/travel_pace.gd")
 const SPEED_LINE := "Ход: ≈ %s лиги в день"
 const PACE_NAMES := {"forest": "лес", "hills": "холмы", "snow": "снега", "road": "дорога", "bandit": "разбойничья сноровка"}
 const PACE_FACTOR := "%s %s%d%%"
-const PARTY_FOOT := "Пеший отряд"
-const PARTY_MOUNTED := "Конный отряд"
+const PARTY_FOOT := "Идёт шагом пехоты"
+const PARTY_MOUNTED := "Весь отряд верхом"
 const GROUND_PLAIN := "Ровная местность без дороги"
 const PLAYER_TITLE := "Твой отряд"
 const PLAYER_TROOPS := "%d бойцов"
@@ -57,7 +57,7 @@ static func player_tip(state: RefCounted) -> String:
 	lines.append_array(speed_lines(player.speed_of(state.map.paths), pace, ""))
 	return "\n".join(lines)
 
-## Two lines: the speed in leagues a day, then what makes it so (`lead` goes first: a foot or a mounted party).
+## Two lines: the speed in leagues a day, then what makes it so (`lead` goes first: walking with foot troops or all mounted).
 ## `speed` is the party's speed_of in map units per hour, `pace` is TravelPace.factors() at its cell.
 static func speed_lines(speed: float, pace: Array, lead: String) -> Array:
 	var parts := []

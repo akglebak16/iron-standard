@@ -110,7 +110,7 @@ func _initialize() -> void:
 	lord.troops = [{"type": footman, "n": 40}, {"type": rider, "n": 10}]
 	_place(lord, cells.forest)
 	var tip := WorldTips.party_tip(s, lord, factions)
-	assert(lord.name in tip and "Пеший отряд · лес −28%" in tip, tip)
+	assert(lord.name in tip and "Идёт шагом пехоты · лес −28%" in tip, tip)
 	var shown := String.num(TravelPace.leagues_per_day(s.roster.speed_of(lord)), 1).replace(".", ",")
 	assert(("Ход: ≈ %s лиги в день" % shown) in tip, "the speed shown is the one the party walks with: " + tip)
 	assert(shown == "2,9", "17 units an hour in a forest is 2,9 leagues a day, not " + shown)
@@ -120,7 +120,7 @@ func _initialize() -> void:
 	assert("снега −15%" in WorldTips.party_tip(s, lord, factions))
 	_place(horse, cells.road)
 	tip = WorldTips.party_tip(s, horse, factions)
-	assert("Конный отряд · дорога +30%" in tip and "Ход: ≈ 6,9 лиги в день" in tip, tip)
+	assert("Весь отряд верхом · дорога +30%" in tip and "Ход: ≈ 6,9 лиги в день" in tip, tip)
 	_place(band, cells.plain)
 	tip = WorldTips.party_tip(s, band, factions)
 	assert("Разбойники" in tip and "разбойничья сноровка +4%" in tip, tip)
