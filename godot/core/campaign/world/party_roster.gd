@@ -6,6 +6,7 @@ const Catalog = preload("res://core/troops/data/catalog.gd")
 const FactionCatalog = preload("res://core/campaign/data/faction_catalog.gd")
 const WorldMap = preload("res://core/campaign/world/world_map.gd")
 const SettlementRecruits = preload("res://core/campaign/rules/settlement_recruits.gd")
+const TravelPace = preload("res://core/campaign/world/travel_pace.gd")
 
 const LORD_MIN := 130
 const LORD_MAX := 190
@@ -19,6 +20,8 @@ const VAS_NEW_MIN := 35
 const VAS_NEW_MAX := 55
 const BANDIT_N := 1.3
 const BANDIT_BIG := 0.25
+const FOOT_SPEED := 17.0     # map units per hour
+const MOUNTED_SPEED := 22.0
 const VASSAL_TITLE := {"nord": "Хёвдинг", "emp": "Трибун", "khan": "Багатур", "kin": "Шевалье", "emi": "Сипахи"}
 
 var map: WorldMap
@@ -205,28 +208,21 @@ func _spawn_bandits_and_caravans() -> void:
 		if not towns.is_empty():
 			spawn_caravan(pick(towns))
 
-## Walking speed (speedOf): mounted-only parties are faster, bandits slightly so.
+## Walking speed (speedOf) in map units per hour: mounted-only parties are faster, bandits slightly so; the ground
+## factors are TravelPace's (the map tooltip lists the same ones).
 func speed_of(p: Dictionary) -> float:
-	var base := 17.0
-	var any := false
-	var mounted := true
-	for s in p.troops:
-		any = true
-		if not info[s.type].mounted:
-			mounted = false
-	if any and mounted:
-		base = 22.0
+	var base := MOUNTED_SPEED if mounted_only(p) else FOOT_SPEED
 	var w := map.terrain
-	var k: int = w.cell_of(p.x, p.y)
-	var t: int = w.cells[k]
-	var m := 0.72 if t == 2 else 0.78 if t == 3 else 1.0
-	if w.bio[k] == 1:
-		m *= 0.85
-	if map.paths.road[k] != 0:
-		m *= 1.3
-	if p.kind == "bandit":
-		m *= 1.04
-	return base * m
+	return base * TravelPace.factor(w, map.paths.road, w.cell_of(p.x, p.y), p.kind == "bandit")
+
+## Every troop of the party rides (an empty party walks).
+func mounted_only(p: Dictionary) -> bool:
+	if p.troops.is_empty():
+		return false
+	for s in p.troops:
+		if not info[s.type].mounted:
+			return false
+	return true
 
 func move_along(p: Dictionary, dh: float) -> bool:
 	var rem := speed_of(p) * dh

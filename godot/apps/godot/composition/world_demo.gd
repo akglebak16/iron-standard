@@ -772,10 +772,17 @@ func _on_hover(world_pos: Vector2, screen_pos: Vector2) -> void:
 		hud.show_tip({}, screen_pos)
 		return
 	var p: Dictionary = state.party_near(world_pos.x, world_pos.y, 30.0)
+	var s: Dictionary = state.settlement_near(world_pos.x, world_pos.y, 46.0)
+	# The own party answers when the mouse is nearer to it than to any party or settlement around (#349).
+	var own := Vector2(state.player.x - world_pos.x, state.player.y - world_pos.y).length()
+	if own < 30.0 and not state.player.inside and not state.player.away \
+			and (p.is_empty() or own <= Vector2(p.x - world_pos.x, p.y - world_pos.y).length()) \
+			and (s.is_empty() or own < Vector2(s.x - world_pos.x, s.y - world_pos.y).length()):
+		hud.show_tip({}, screen_pos, WorldTips.player_tip(state))
+		return
 	if not p.is_empty():
 		hud.show_tip({}, screen_pos, WorldTips.party_tip(state, p, _factions))
 		return
-	var s: Dictionary = state.settlement_near(world_pos.x, world_pos.y, 46.0)
 	hud.show_tip(s, screen_pos, WorldTips.settlement_tip(state, s, _factions) if not s.is_empty() else "")
 
 func _unhandled_input(event: InputEvent) -> void:
