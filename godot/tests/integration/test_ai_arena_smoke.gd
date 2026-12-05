@@ -29,7 +29,11 @@ func _initialize() -> void:
 func _check_cell(cell: Dictionary) -> void:
 	assert(cell.runs.size() == 1 and cell.size == SIZE)
 	var run: Dictionary = cell.runs[0]
-	assert(run.initial == [SIZE, SIZE])
+	if cell.scenario == "odds":
+		# Stage 1g part 3 (arena 12): few strong men on side 0 against SIZE weak ones on side 1.
+		assert(run.initial == [roundi(SIZE * Arena.ODDS_SHARE), SIZE])
+	else:
+		assert(run.initial == [SIZE, SIZE])
 	assert(run.winner in [-1, 0, 1] and run.ticks > 0)
 	assert(run.duration_seconds > 0.0 and run.duration_seconds <= 20.0 + 1e-6)
 	for key in ["losses", "fled", "never_engaged", "idle_time"]:

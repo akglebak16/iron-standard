@@ -31,11 +31,12 @@ const Combat = preload("res://core/battle/rules/combat.gd")
 const FieldAssessment = preload("res://core/battle/simulation/ai/field_assessment.gd")
 const Templates = preload("res://core/battle/data/terrain_templates.gd")
 
-const VERSION := 11 # 2: volley metrics. 3: stage 1v doctrine metrics. 4: stage 1b morale metrics. 5: contact time, stuck (TERRAIN Р0). 6: terrain rules (Р1а): undrawn templates, wins by side in the table. 7: shooters on high ground (Р3). 8: hold scenarios and the time under fire before the first melee contact (1g; the number stayed 7 by mistake). 9: the first blow of the cavalry, on whom and when, and its first blow on shooters (1g part 4). 10: arrows on shield bearers and the shield wall, by profile (1g part 5). 11: the "allies" scenario and its metrics (1g part 6).
-const SCENARIOS := ["mixed", "infantry_cavalry", "archers", "siege", "kite", "spears", "equal", "hold", "hold_archers", "allies"]
+const VERSION := 12 # 2: volley metrics. 3: stage 1v doctrine metrics. 4: stage 1b morale metrics. 5: contact time, stuck (TERRAIN Р0). 6: terrain rules (Р1а): undrawn templates, wins by side in the table. 7: shooters on high ground (Р3). 8: hold scenarios and the time under fire before the first melee contact (1g; the number stayed 7 by mistake). 9: the first blow of the cavalry, on whom and when, and its first blow on shooters (1g part 4). 10: arrows on shield bearers and the shield wall, by profile (1g part 5). 11: the "allies" scenario and its metrics (1g part 6). 12: the "odds" scenario (few strong men against many weak ones, #251/#343) and the general retreat (1g part 3).
+const SCENARIOS := ["mixed", "infantry_cavalry", "archers", "siege", "kite", "spears", "equal", "hold", "hold_archers", "allies", "odds"]
 # Side 0 follows player orders: it stands where it deployed, the hero has left; side 1 plays the second profile.
 const PLAYER_HOLDS := ["kite", "hold", "hold_archers", "allies"]
 const ALLY_SHARE := 0.4 # "allies": the allies' share of side 0.
+const ODDS_SHARE := 0.4 # "odds": the few strong men against `size` weak ones (80 against 200, 200 against 500).
 const SIZES := [100, 500, 1000]
 const TICK_SECONDS := 1.0 / 60.0
 const SAMPLE_TICKS := 30 # Idle sampling every 0.5 s.
@@ -159,8 +160,20 @@ static func setup_for(scenario: String, size: int, seed: int, profiles: Array, s
 		setup.enemy_ai_profile = profiles[1]
 	return setup
 
+## Fighters per side the setup brings to the field: `size` on both sides, but for "odds".
+static func population(setup: Setup) -> Array:
+	var counts := [0, 0]
+	for entry in setup.player_army + setup.ally_army: counts[0] += int(entry.n)
+	for entry in setup.enemy_army: counts[1] += int(entry.n)
+	return counts
+
 static func _armies(scenario: String, size: int) -> Array:
 	match scenario:
+		"odds":
+			# #251/#343: few men of tier 3 against many of tier 1 (80 against 200: 0.4 by heads, 0.56 by power), so the
+			# odds of the morale check by power and by heads fall on both sides of MORALE_BAD_ODDS.
+			var few := roundi(size * ODDS_SHARE)
+			return [_mixed_tier(few, "n", "3"), [{"type": "e1", "n": size}]]
 		"infantry_cavalry":
 			return [[{"type": "n1", "n": size}], [{"type": "e3c", "n": size}]]
 		"archers":
@@ -184,6 +197,12 @@ static func _armies(scenario: String, size: int) -> Array:
 				[{"type": "e3c", "n": riders}, {"type": "e1", "n": size - riders}]]
 	return [_mixed(size, "n"), _mixed(size, "e")]
 
+## Half infantry, a third archers, the rest cavalry, all of `tier` ("3": n3, n3a, n3c).
+static func _mixed_tier(size: int, troops: String, tier: String) -> Array:
+	var infantry := size / 2
+	var archers := size / 3
+	return [{"type": troops + tier, "n": infantry}, {"type": troops + tier + "a", "n": archers}, {"type": troops + tier + "c", "n": size - infantry - archers}]
+
 ## Half infantry, a third archers, the rest cavalry, of the n* or e* troops.
 static func _mixed(size: int, troops: String) -> Array:
 	var infantry := size / 2
@@ -205,7 +224,8 @@ static func run_battle(scenario: String, size: int, seed: int, options: Dictiona
 		if unit.hero or unit.companion: continue
 		if unit.weight != 1.0: return {"error": "weighted units cannot stand in for soldiers"}
 		initial[unit.side] += 1
-	if initial[0] != size or initial[1] != size: return {"error": "population %s instead of %d" % [str(initial), size]}
+	var expected := population(setup)
+	if initial != expected: return {"error": "population %s instead of %s" % [str(initial), str(expected)]}
 	var kite := scenario == "kite"
 	if kite:
 		_prepare_kite(session)
@@ -282,10 +302,12 @@ static func run_battle(scenario: String, size: int, seed: int, options: Dictiona
 	var dead := [0, 0]
 	var fled := [0, 0]
 	var never := [0, 0]
+	var retreated := [0, 0]
 	for unit in state.units:
 		if unit.hero or unit.companion: continue
 		if unit.dead: dead[unit.side] += 1
 		elif unit.fleeing or unit.gone: fled[unit.side] += 1
+		if unit.gone and not unit.dead and not unit.fleeing: retreated[unit.side] += 1 # Left the field in a retreat (1g part 3).
 		if not engaged.has(unit.id): never[unit.side] += 1
 	var stuck_sides := [0, 0]
 	for id in stuck: stuck_sides[stuck[id]] += 1
@@ -304,6 +326,8 @@ static func run_battle(scenario: String, size: int, seed: int, options: Dictiona
 		"stuck": [float(stuck_sides[0]) / initial[0], float(stuck_sides[1]) / initial[1]],
 		"arena_size": [state.arena_size.x, state.arena_size.y], "terrain": state.terrain_template,
 		"archers_high": [float(high_samples[0]) / shooter_samples[0] if shooter_samples[0] > 0 else -1.0, float(high_samples[1]) / shooter_samples[1] if shooter_samples[1] > 0 else -1.0],
+		"retreat_seconds": retreat_seconds(state),
+		"retreated": [float(retreated[0]) / initial[0], float(retreated[1]) / initial[1]],
 		"wall_ms": Time.get_ticks_msec() - started}
 	result.doctrine = {"rallies": rallies}
 	for key in DOCTRINE_MODES:
@@ -318,6 +342,17 @@ static func run_battle(scenario: String, size: int, seed: int, options: Dictiona
 		result.kite = {"chase_share": float(chased_long.size()) / maxi(1, initial[1]),
 			"reached_archers_seconds": reached_archers}
 	return result
+
+## When the commander of each side began the general retreat (stage 1g part 3, #268), -1 where it did not; the allies'
+## commander counts for side 0. Read from State.commanders (Commander.Mind), empty minds before the commander.
+static func retreat_seconds(state) -> Array:
+	var seconds := [-1.0, -1.0]
+	for command in state.commanders.size():
+		var mind = state.commanders[command]
+		if mind == null or not ("plan" in mind) or mind.plan != "retreat": continue
+		var side: int = state.side_of(command)
+		if seconds[side] < 0.0 or mind.plan_since < seconds[side]: seconds[side] = mind.plan_since
+	return seconds
 
 ## The player's allies (stage 1g part 6, #271), read from the state only: when the player's army is first bound by the
 ## fight (a group of it in the field assessment of the latest morale check), when an allied group and the allied line
@@ -727,7 +762,21 @@ static func summarize(runs: Array[Dictionary]) -> Dictionary:
 	var shield_runs := 0
 	# Allies (stage 1g part 6): mean times over the battles where they happened, the mean and the worst lead, alone count.
 	var ally := {"runs": 0, "alone": 0, "lead": 0.0, "worst_lead": -INF, "engaged": [0.0, 0], "charge": [0.0, 0], "line_charge": [0.0, 0]}
+	# Retreat (stage 1g part 3), by profile (A, B): battles with a retreat, its mean time, the share that left the field
+	# over all battles, and the losses of a retreating profile in its battles with a retreat.
+	var retreat := {"runs": 0, "battles": [0, 0], "seconds": [0.0, 0.0], "retreated": [0.0, 0.0], "losses": [0.0, 0.0], "won": [0, 0]}
 	for run in runs:
+		if run.has("retreat_seconds"):
+			retreat.runs += 1
+			var profile_side := [1, 0] if run.swapped and run.scenario not in PLAYER_HOLDS else [0, 1]
+			for profile in 2:
+				var side: int = profile_side[profile]
+				retreat.retreated[profile] += float(run.retreated[side])
+				if float(run.retreat_seconds[side]) >= 0.0:
+					retreat.battles[profile] += 1
+					retreat.seconds[profile] += float(run.retreat_seconds[side])
+					retreat.losses[profile] += float(run.losses[side])
+					if run.winner == side: retreat.won[profile] += 1
 		if run.has("allies"):
 			var a: Dictionary = run.allies
 			ally.runs += 1
@@ -833,6 +882,14 @@ static func summarize(runs: Array[Dictionary]) -> Dictionary:
 			allied[key + "_seconds"] = ally[key][0] / ally[key][1] if ally[key][1] > 0 else -1.0
 			allied[key + "_runs"] = ally[key][1]
 		summary.allies = allied
+	if retreat.runs > 0:
+		var retreats := {"runs": retreat.runs, "battles": retreat.battles.duplicate(), "won": retreat.won.duplicate(),
+			"retreated": [retreat.retreated[0] / retreat.runs, retreat.retreated[1] / retreat.runs], "seconds": [-1.0, -1.0], "losses": [-1.0, -1.0]}
+		for profile in 2:
+			if retreat.battles[profile] > 0:
+				retreats.seconds[profile] = retreat.seconds[profile] / retreat.battles[profile]
+				retreats.losses[profile] = retreat.losses[profile] / retreat.battles[profile]
+		summary.retreat = retreats
 	if shield_runs > 0:
 		var shield := {"runs": shield_runs}
 		for key in shield_keys: shield[key] = [shield_sums[key][0] / shield_runs, shield_sums[key][1] / shield_runs]
@@ -866,6 +923,9 @@ static func table(report: Dictionary) -> String:
 		if s.has("shields") and (s.shields.arrows[0] > 0.0 or s.shields.arrows[1] > 0.0):
 			var w: Dictionary = s.shields
 			lines.append("  shields A/B: arrows %.0f/%.0f, held %.2f/%.2f, killed %.1f/%.1f; before contact arrows %.0f/%.0f, killed %.1f/%.1f; wall %.1f/%.1f s" % [w.arrows[0], w.arrows[1], w.blocked[0] / maxf(w.arrows[0], 1.0), w.blocked[1] / maxf(w.arrows[1], 1.0), w.killed[0], w.killed[1], w.arrows_before[0], w.arrows_before[1], w.killed_before[0], w.killed_before[1], w.wall_seconds[0], w.wall_seconds[1]])
+		if s.has("retreat") and (s.retreat.battles[0] > 0 or s.retreat.battles[1] > 0):
+			var r: Dictionary = s.retreat
+			lines.append("  retreat A/B: battles %d/%d (won %d/%d), at %.1f/%.1f s, losses then %.2f/%.2f, left the field %.3f/%.3f" % [r.battles[0], r.battles[1], r.won[0], r.won[1], r.seconds[0], r.seconds[1], r.losses[0], r.losses[1], r.retreated[0], r.retreated[1]])
 		if s.has("allies"):
 			var a: Dictionary = s.allies
 			lines.append("  allies: player's army in battle %.1f s (%d runs), allied charge %.1f s, line charge %.1f s (%d runs), alone %d/%d, lead %.0f (worst %.0f)" % [a.engaged_seconds, a.engaged_runs, a.charge_seconds, a.line_charge_seconds, a.line_charge_runs, a.alone, a.runs, a.lead, a.worst_lead])
