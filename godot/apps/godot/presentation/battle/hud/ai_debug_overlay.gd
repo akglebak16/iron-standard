@@ -9,12 +9,13 @@ const SIDE_NAMES := ["Свои", "Враги"]
 const GROUP_NAMES := ["Пехота", "Стрелки", "Конница"]
 const PROFILES := {"": "приказы игрока", "reference": "эталон", "commander": "командир"}
 const PLANS := {"": "—", "deploy": "развёртывание", "advance": "сближение", "engage": "бой", "hold_walls": "держать стены", "sortie": "вылазка",
-	"attack": "атака", "defence": "оборона", "waiting": "ожидание", "support": "поддержка", "fall_back": "отход с войском"}
+	"attack": "атака", "defence": "оборона", "waiting": "ожидание", "support": "поддержка", "fall_back": "отход с войском", "retreat": "общий отход"}
 const MORALE_STATES := ["стойкие", "колеблются", "бегут"] # Config.MORALE_GROUP_STEADY, _WAVERING, _ROUTED.
 const ORDERS := {"hold": "держать", "follow": "за героем", "charge": "в атаку", "back": "отход"}
 const DECISIONS := {"wait": "ждёт", "advance": "идёт вперёд", "stand": "стоит", "charge": "в атаку", "flank": "обход фланга",
 	"call_off": "отмена погони", "sortie": "вылазка", "stand_down": "отмена атаки", "hunt": "охота на стрелков",
-	"counter": "встречный удар", "wall_up": "стена щитов", "wall_down": "стена снята"}
+	"counter": "встречный удар", "wall_up": "стена щитов", "wall_down": "стена снята", "retreat": "уходит с поля",
+	"cover": "прикрывает отход"}
 const REASONS := {"deploying": "строится", "squad_in_reach": "отряд врага рядом", "fighter_in_reach": "враг рядом",
 	"contact_after_call_off": "вплотную после отмены погони", "force_timer": "по таймеру", "on_focus": "на выбранный отряд",
 	"on_enemy": "на центр врага", "enemy_close": "враг близко", "no_infantry": "нет своей пехоты",
@@ -29,9 +30,11 @@ const REASONS := {"deploying": "строится", "squad_in_reach": "отряд
 	"weak_edge": "по слабому краю врага", "shooters_bare": "стрелки врага без прикрытия",
 	"flank_threat": "враг грозит флангу или тылу", "shooters_close": "стрелки врага рядом", "target_close": "цель рядом",
 	"shield_wall": "стеной щитов, под стрелами", "wall_out_of_fire": "вышли из-под стрел", "wall_charge": "строй смешался",
-	"friend_goes": "войско идёт в бой", "friend_stands": "войско стоит", "friend_backs": "войско отходит"}
+	"friend_goes": "войско идёт в бой", "friend_stands": "войско стоит", "friend_backs": "войско отходит",
+	"beaten": "большие потери, враг сильнее", "shaken": "большие потери, отряды дрогнули",
+	"in_line": "строем, лицом к врагу", "first": "первыми", "covering": "у края отходящей линии", "last": "последними"}
 ## Cavalry roles of the commander (stage 1g part 4, Commander.ROLE_*).
-const ROLES := {"reserve": "резерв", "flank": "обход", "hunt": "охота на стрелков", "counter": "встречный удар"}
+const ROLES := {"reserve": "резерв", "flank": "обход", "hunt": "охота на стрелков", "counter": "встречный удар", "cover": "прикрытие"}
 const MODE_COLORS := {"": Color(0.6, 0.6, 0.6, 0.8), "slot": Color(0.75, 0.82, 0.9, 0.8), "melee": Color(0.95, 0.2, 0.15, 0.9),
 	"shoot": Color(1.0, 0.85, 0.15, 0.9), "shootslot": Color(1.0, 0.55, 0.1, 0.9), "skirm": Color(0.7, 0.35, 0.95, 0.9),
 	"rank": Color(0.3, 0.5, 0.95, 0.85), "brace": Color(0.2, 0.85, 0.75, 0.9), "fallback": Color(0.55, 0.85, 0.3, 0.9)}
@@ -115,7 +118,8 @@ static func text(debug: Dictionary) -> String:
 	return "\n".join(lines)
 
 ## The commander's choice (stage 1g): the two best plan scores, the reason, the strength ratio, the outshot share and,
-## from part 2, the patience and whether the enemy comes; empty for the reference brain, which weighs no plans.
+## from part 2, the patience and whether the enemy comes, from part 3 the strength kept, the wavering share and the men
+## who left the field; empty for the reference brain, which weighs no plans.
 static func plan_line(details: Dictionary) -> String:
 	if details.is_empty(): return ""
 	var scores: Array[String] = []
@@ -126,6 +130,12 @@ static func plan_line(details: Dictionary) -> String:
 		line += ", терпение %.2f" % details.patience
 	if details.get("advancing", false):
 		line += ", враг идёт"
+	if float(details.get("held", 1.0)) < 1.0:
+		line += ", сила %d%% от начальной" % roundi(float(details.held) * 100.0)
+	if float(details.get("shaken", 0.0)) > 0.0:
+		line += ", дрогнули %d%%" % roundi(float(details.shaken) * 100.0)
+	if int(details.get("left", 0)) > 0:
+		line += ", ушли с поля %d" % int(details.left)
 	return line + ")"
 
 static func group_line(group: Dictionary, now: float) -> String:

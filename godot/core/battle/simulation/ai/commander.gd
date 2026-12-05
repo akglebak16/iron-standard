@@ -1,5 +1,5 @@
 extends RefCounted
-## Army commander, stage 1g parts 1, 2, 4, 5 and 6 (DESIGN.md 4.2, decisions 49–57, 66–71, 72–77, 86–91 and 92–, #266, #267, #269, #270, #271): the "commander" AI profile next to the
+## Army commander, stage 1g parts 1–6 (DESIGN.md 4.2, decisions 49–57, 66–71, 72–77, 86–91, 92–98 and 105–, #266–#271): the "commander" AI profile next to the
 ## frozen "reference" brain (rules/tactics.gd). The brain contract of profiles.gd: enemy_step(battle, command, elapsed,
 ## dt) for a field battle; siege_step is the reference siege brain until stage 1d.
 ##
@@ -45,7 +45,12 @@ extends RefCounted
 ## group bound by the fight does not leave the attack. Patience grows while the side holds or waits and the enemy does
 ## not come; it weakens both and raises the attack of a side not weaker than AI_CMD_PATIENCE_RATIO. Leaving the attack
 ## calls off the charge of every group not yet bound by the fight: it re-forms where its men stand (the stage K call-off,
-## generalised). The retreat comes with part 3 (#268).
+## generalised).
+## Retreat (part 3, #268, DESIGN.md 4.2.3): once the side has lost more than half its strength (L) and the enemy is far
+## stronger, or stronger with the own groups wavering (W), the army leaves the field for good, whatever the scores and
+## the fight it is bound by: the archers first, the infantry backing in formation, the cavalry covering the line and
+## going last. A man at the own field edge has left the field alive (State.mark_gone), not fled; the side's waiting
+## reserve stays off the field. The battle ends once the side has no ready man, as with a rout.
 ##
 ## Support (part 6, DESIGN.md 4.2.9): the player's allies (#243) follow the enemy's profile, and the commander leads them
 ## beside the player's army instead of scoring plans of their own. They keep their place on its open flank (across its
@@ -63,6 +68,7 @@ extends RefCounted
 const Config = preload("res://core/battle/config.gd")
 const State = preload("res://core/battle/model/state.gd")
 const Group = preload("res://core/battle/model/group.gd")
+const Unit = preload("res://core/battle/model/unit.gd")
 const Event = preload("res://core/battle/combat_event.gd")
 const Tactics = preload("res://core/battle/rules/tactics.gd")
 const DecisionSchedule = preload("res://core/battle/simulation/ai/decision_schedule.gd")
@@ -129,6 +135,17 @@ const REASON_WALL_CHARGE := "wall_charge" # Wall down: the charging line went lo
 const REASON_FRIEND_GOES := "friend_goes" # Plan: the player's army goes into battle or is bound by it.
 const REASON_FRIEND_STANDS := "friend_stands" # Plan: the player's army stands.
 const REASON_FRIEND_BACKS := "friend_backs" # Plan: the player's army falls back.
+# General retreat (part 3): the plan, why it was taken, what the groups do in it and the cavalry's covering role.
+const PLAN_RETREAT := "retreat" # Not in PLANS: no score, it overrides them and is never left (DESIGN.md 4.2.3).
+const REASON_BEATEN := "beaten" # Plan: heavy losses and the enemy far stronger.
+const REASON_SHAKEN := "shaken" # Plan: heavy losses, the enemy stronger and the own groups wavering or fleeing.
+const DECISION_RETREAT := "retreat" # A group leaves the field.
+const DECISION_COVER := "cover" # The cavalry covers the retreating foot.
+const REASON_IN_LINE := "in_line" # Infantry: backs in formation, facing the enemy.
+const REASON_FIRST := "first" # Archers: leave first, at their own speed.
+const REASON_COVERING := "covering" # Cavalry: beside the retreating line, charging what comes close.
+const REASON_LAST := "last" # Cavalry: the foot has left, the riders go last.
+const ROLE_COVER := "cover"
 
 ## A group's task from the latest decision, executed every tick.
 class Task:
@@ -183,6 +200,11 @@ class Mind:
 	var friend_going_at := -INF # The decision time it was last seen going.
 	var friend_backing := false # It falls back (his retreat order).
 	var across := NAN # The allied line's place across the player's line, as they deployed (support).
+	# Retreat (part 3): L and W of the latest decision, the side's strength at its first assessment and the men who left.
+	var held := 1.0 # L: the side's strength now over start_strength, the waiting reserve counted in full.
+	var shaken := 0.0 # W: share of the command's strength in its wavering or fleeing groups.
+	var start_strength := -1.0 # -1 before the first assessment.
+	var left := 0 # Men of the command who left the field alive in the retreat.
 	var _decided_at := -1.0
 	var _foe_center := Vector2.INF
 	var _foe_serial := -1
@@ -290,9 +312,12 @@ static func decide(battle: State, command: int, elapsed: float) -> void:
 			mind.homes[kind] = groups[kind].center
 	_observe(battle, command, mind, elapsed)
 	_score(battle, side, mind)
+	_weigh_retreat(battle, command, mind)
 	var friend := friend_of(battle, command)
 	var plan := ""
-	if friend >= 0:
+	if mind.plan == PLAN_RETREAT:
+		plan = PLAN_RETREAT # For good, even if the player's army comes back with a wave.
+	elif friend >= 0:
 		_observe_friend(battle, command, friend, mind, elapsed)
 		plan = _choose_support(mind, elapsed)
 	else:
@@ -305,7 +330,9 @@ static func decide(battle: State, command: int, elapsed: float) -> void:
 		mind.plan_since = elapsed
 		if was == PLAN_FALL_BACK:
 			_stop_falling_back(battle, command)
-		if plan == PLAN_FALL_BACK:
+		if plan == PLAN_RETREAT:
+			_begin_retreat(battle, command, mind, foe, foe_groups)
+		elif plan == PLAN_FALL_BACK:
 			_fall_back(battle, command, mind, foe)
 		elif plan != PLAN_ATTACK:
 			_hold_ground(battle, command, mind, foe, foe_groups)
@@ -319,12 +346,13 @@ static func decide(battle: State, command: int, elapsed: float) -> void:
 		PLAN_FALL_BACK:
 			for task: Task in mind.tasks:
 				task.clear()
+		PLAN_RETREAT: _retreat(battle, command, mind, foe, foe_groups)
 		_: _attack(battle, command, mind, foe, foe_groups, elapsed)
 	var trace := _trace(battle, command)
 	if trace != null:
 		trace.set_plan(side, mind.plan, {"best": mind.best.duplicate(true), "reason": mind.reason, "ratio": mind.ratio,
 			"outshot": mind.outshot, "patience": mind.patience(), "advancing": mind.advancing, "engaged": mind.engaged,
-			"since": mind.plan_since, "decisions": mind.decisions})
+			"since": mind.plan_since, "decisions": mind.decisions, "held": mind.held, "shaken": mind.shaken, "left": mind.left})
 
 ## Every tick, O(groups): the centres march on their task points, a group charges once the enemy is close enough.
 static func execute(battle: State, command: int, dt: float) -> void:
@@ -388,7 +416,7 @@ static func _observe(battle: State, command: int, mind: Mind, elapsed: float) ->
 ##   defence = ramp(R; AI_CMD_DEFENCE_RATIO) x (1 - ramp(F; AI_CMD_OUTSHOT)) x (AI_CMD_DEFENCE_FLOOR + the rest x
 ##     max(P, 0)), times (1 - AI_CMD_PATIENCE_DEFENCE x T) while the enemy does not come;
 ##   waiting = ramp(-F; AI_CMD_WAIT_OUTSHOOT) x (1 - T).
-## The position P is 0 until part 8 (#273); the retreat comes with part 3 (#268).
+## The position P is 0 until part 8 (#273); the retreat (part 3) is no score: _weigh_retreat and retreat_cause.
 static func _score(battle: State, side: int, mind: Mind) -> void:
 	mind.ratio = strength_ratio(battle, side, mind)
 	mind.outshot = outshot(battle.assessment, side)
@@ -425,10 +453,50 @@ static func _score(battle: State, side: int, mind: Mind) -> void:
 	scores.sort_custom(func(a: Dictionary, b: Dictionary): return a.score > b.score or a.score == b.score and PLANS.find(a.plan) < PLANS.find(b.plan))
 	mind.best.assign(scores.slice(0, 2))
 
+## L and W of the retreat (part 3, DESIGN.md 4.2.3) from the field assessment of the latest morale check:
+##   L = (the side's strength + its waiting reserve in full) / the same at the first assessment the command saw;
+##   W = the strength of the command's groups wavering or fleeing (Group.morale_state, kept by the morale check) over
+##     the command's strength.
+## The reserve counts in full here, not by AI_CMD_RESERVE_WEIGHT as in R: men coming in later are not lost men.
+static func _weigh_retreat(battle: State, command: int, mind: Mind) -> void:
+	var side := State.side_of(command)
+	var sides: Array = battle.assessment.get("sides", [])
+	var summary := own_summary(battle, command)
+	if sides.size() < 2 or summary.is_empty():
+		return
+	var now: float = sides[side].strength + mind.reserve_strength(battle, side)
+	if mind.start_strength < 0.0:
+		mind.start_strength = now
+	mind.held = now / mind.start_strength if mind.start_strength > 0.0 else 1.0
+	var total: float = summary.strength
+	var shaken := 0.0
+	for kind in Config.GROUP_KINDS:
+		if battle.groups[command][kind].morale_state != Config.MORALE_GROUP_STEADY:
+			shaken += float(summary.groups[kind].strength)
+	mind.shaken = shaken / total if total > 0.0 else 0.0
+
+## Why the side retreats now (REASON_BEATEN or REASON_SHAKEN), or "": it holds less than AI_CMD_RETREAT_HELD of its
+## strength and the enemy is stronger by a quarter and more (R below AI_CMD_RETREAT_RATIO), or stronger (R below
+## AI_CMD_RETREAT_SHAKEN_RATIO) with at least AI_CMD_RETREAT_WAVERING of the command wavering or fleeing. Losses come
+## first: a side outnumbered from the start does not retreat, the odds are the morale check's own cause (#251).
+static func retreat_cause(mind: Mind) -> String:
+	if mind.held >= Config.AI_CMD_RETREAT_HELD:
+		return ""
+	if mind.ratio < Config.AI_CMD_RETREAT_RATIO:
+		return REASON_BEATEN
+	if mind.ratio < Config.AI_CMD_RETREAT_SHAKEN_RATIO and mind.shaken >= Config.AI_CMD_RETREAT_WAVERING:
+		return REASON_SHAKEN
+	return ""
+
 ## The plan to follow (hysteresis, DESIGN.md 4.2.3): the best one at the first decision; later a plan is kept at least
 ## AI_CMD_PLAN_HOLD_SECONDS and gives way only to one scored AI_CMD_SWITCH_MARGIN higher, and the attack is not left
 ## while a group is bound by the fight. Sets the reason of the decision.
 static func _choose(mind: Mind, elapsed: float) -> String:
+	# The retreat (part 3) overrides the scores, the hysteresis and a fight the side is bound by.
+	var cause := retreat_cause(mind)
+	if not cause.is_empty():
+		mind.reason = cause
+		return PLAN_RETREAT
 	var best: String = mind.best[0].plan
 	# The allies' support plans are not scored: once the player's army is gone they take the best plan at once.
 	if mind.plan == PLAN_DEPLOY or best == mind.plan or not mind.scores.has(mind.plan):
@@ -577,6 +645,155 @@ static func _fall_back(battle: State, command: int, mind: Mind, foe: Vector2) ->
 static func _stop_falling_back(battle: State, command: int) -> void:
 	for group: Group in battle.groups[command]:
 		group.backing = false
+
+## The general retreat begins (part 3, DESIGN.md 4.2.3): the infantry and the archers stop whatever they do, bound by
+## the fight or not, re-form where their men stand and back (the "back" order: a man away from his slot walks to it
+## and does not stop to fight); the cavalry still charging in a fight it is bound by stays in it, else it re-forms. The
+## waiting reserve of the side does not come in: it stays with the army on the map. The allies' reserve is the
+## player's, so only the side's own command keeps it back.
+static func _begin_retreat(battle: State, command: int, mind: Mind, foe: Vector2, foe_groups: Array) -> void:
+	var side := State.side_of(command)
+	var summary := own_summary(battle, command)
+	for group: Group in battle.groups[command]:
+		group.rally = false
+		group.contact_seconds = 0.0
+		group.kite_seconds = 0.0
+		group.kite_gap = INF
+		if group.kind == Config.GROUP_CAVALRY:
+			var bound: bool = not summary.is_empty() and summary.groups[Config.GROUP_CAVALRY].engaged
+			if group.order == Config.ORDER_CHARGE and not bound and group.has_active_units():
+				_stand_down(battle, command, group, foe, foe_groups)
+			if group.order != Config.ORDER_CHARGE:
+				group.tactic_state = Config.AI_TACTIC_WAIT
+			continue
+		group.order = Config.ORDER_HOLD
+		group.backing = true
+		if group.has_active_units():
+			group.center = group.centroid()
+			var aim := Tactics._objective(group, foe_groups, foe) if group.kind == Config.GROUP_INFANTRY else own_exit(battle, side, group.center)
+			if aim.is_finite() and aim != group.center:
+				group.direction = (aim - group.center).angle()
+			group.layout()
+	if command == side:
+		battle.reserve_caps[side] = 0
+	for task: Task in mind.tasks:
+		task.clear()
+	mind.role = ""
+
+## The retreat, on every decision: the men at the own field edge leave the field; the archers go straight back to it at
+## their own speed, the infantry backs to it in formation facing the enemy (as the attack marches: AI_INFANTRY_ADVANCE_SPEED
+## out of fire, quicker under it), the cavalry covers them (_cover). Nobody charges but the covering riders.
+static func _retreat(battle: State, command: int, mind: Mind, foe: Vector2, foe_groups: Array) -> void:
+	var side := State.side_of(command)
+	var trace := _trace(battle, command)
+	mind.left += leave_field(battle, command)
+	var groups: Array = battle.groups[command]
+	var infantry: Group = groups[Config.GROUP_INFANTRY]
+	var archers: Group = groups[Config.GROUP_ARCHERS]
+	var task: Task = mind.tasks[Config.GROUP_INFANTRY]
+	task.clear()
+	if infantry.has_active_units():
+		infantry.order = Config.ORDER_HOLD
+		infantry.backing = true
+		task.active = true
+		task.point = own_exit(battle, side, infantry.center)
+		task.face = Tactics._objective(infantry, foe_groups, foe)
+		task.speed = march_speed(infantry, under_fire(battle, side, infantry.center, foe_groups), Config.AI_INFANTRY_ADVANCE_SPEED)
+		if trace != null:
+			trace.record(side, Config.GROUP_INFANTRY, DECISION_RETREAT, REASON_IN_LINE, {"speed": task.speed})
+	task = mind.tasks[Config.GROUP_ARCHERS]
+	task.clear()
+	if archers.has_active_units():
+		archers.order = Config.ORDER_HOLD
+		archers.backing = true
+		task.active = true
+		task.point = own_exit(battle, side, archers.center)
+		task.speed = maxf(archers.mean_speed(), Config.AI_ARCHER_ADVANCE_ALONE_SPEED)
+		if trace != null:
+			trace.record(side, Config.GROUP_ARCHERS, DECISION_RETREAT, REASON_FIRST, {"speed": task.speed})
+	_cover(battle, command, mind, foe, foe_groups)
+
+## The cavalry in the retreat: while the foot is on the field it stands AI_CMD_RETREAT_COVER beyond the edge of the
+## retreating line (the infantry, else the archers) on the flank it deployed on, level with its front, and charges an
+## enemy fighter within AI_CAVALRY_CHARGE_DISTANCE or, as a counter-strike, a group threatening the foot from a flank
+## or the rear; a charge not bound by the fight is called off on the next decision. Once the foot has left, the riders go.
+static func _cover(battle: State, command: int, mind: Mind, foe: Vector2, foe_groups: Array) -> void:
+	var side := State.side_of(command)
+	var trace := _trace(battle, command)
+	var groups: Array = battle.groups[command]
+	var cavalry: Group = groups[Config.GROUP_CAVALRY]
+	var task: Task = mind.tasks[Config.GROUP_CAVALRY]
+	task.clear()
+	mind.role = ""
+	if not cavalry.has_active_units():
+		return
+	var summary := own_summary(battle, command)
+	if cavalry.order == Config.ORDER_CHARGE:
+		if not summary.is_empty() and summary.groups[Config.GROUP_CAVALRY].engaged:
+			return
+		_stand_down(battle, command, cavalry, foe, foe_groups)
+	var line: Group = null
+	for kind in [Config.GROUP_INFANTRY, Config.GROUP_ARCHERS]:
+		if line == null and groups[kind].has_active_units():
+			line = groups[kind]
+	if line == null:
+		cavalry.backing = true
+		cavalry.tactic_state = Config.AI_TACTIC_WAIT
+		task.active = true
+		task.point = own_exit(battle, side, cavalry.center)
+		task.speed = Config.AI_CAVALRY_FLANK_SPEED
+		if trace != null:
+			trace.record(side, Config.GROUP_CAVALRY, DECISION_RETREAT, REASON_LAST, {"speed": task.speed})
+		return
+	var threat := counter_target(battle, command, foe_groups)
+	if threat != null:
+		_counter(battle, command, mind, threat)
+		return
+	cavalry.tactic_state = Config.AI_TACTIC_WAIT
+	mind.role = ROLE_COVER
+	var near := nearest_squad_point(foe_groups, cavalry.center)
+	var forward := (foe - line.center).normalized() if foe.is_finite() and foe.distance_squared_to(line.center) >= 1.0 else Vector2.ZERO
+	var lateral := Vector2(-forward.y, forward.x)
+	var flank := 1.0 if (mind.homes[Config.GROUP_CAVALRY] - line.center).dot(lateral) >= 0.0 else -1.0
+	var half := 0.0
+	if not summary.is_empty():
+		half = 0.5 * float(summary.groups[line.kind].front_width)
+	task.active = true
+	task.point = line.center + lateral * flank * (half + Config.AI_CMD_RETREAT_COVER)
+	task.face = near if near.is_finite() else foe
+	task.speed = Config.AI_CAVALRY_FLANK_SPEED
+	task.charge_within = Config.AI_CAVALRY_CHARGE_DISTANCE
+	task.fighters = true
+	if trace != null:
+		trace.record(side, Config.GROUP_CAVALRY, DECISION_COVER, REASON_COVERING)
+
+## Where a group of `side` at `from` leaves the field: straight across to the own field edge, the edge its fleeing men
+## run to (movement.gd, movement_kernel.hpp).
+static func own_exit(battle: State, side: int, from: Vector2) -> Vector2:
+	return Vector2(battle.arena_size.x if side == 1 else 0.0, from.y)
+
+## The ready men of the command within AI_CMD_RETREAT_EXIT of the own field edge leave it (State.mark_gone): alive and
+## not fleeing, so no panic for their friends; the battle result sends them back to their army on the map like those who
+## fled. Read from the columns, as the squad picture is (Tactics._sample_squad). Returns how many left.
+static func leave_field(battle: State, command: int) -> int:
+	var side := State.side_of(command)
+	var flags := battle.motion.integer_fields
+	var positions := battle.motion.positions
+	var capacity := battle.motion.capacity
+	var fields = battle.motion.I
+	var right := side == 1
+	var limit := battle.arena_size.x - Config.AI_CMD_RETREAT_EXIT if right else Config.AI_CMD_RETREAT_EXIT
+	var count := 0
+	for group: Group in battle.groups[command]:
+		for unit: Unit in group.units:
+			var row: int = unit.battle_index
+			if row < 0 or flags[fields.DEAD * capacity + row] or flags[fields.GONE * capacity + row] or flags[fields.FLEEING * capacity + row] or flags[fields.HERO * capacity + row]:
+				continue
+			var x: float = positions[row].x
+			if (x >= limit) if right else (x <= limit):
+				battle.mark_gone(unit)
+				count += 1
+	return count
 
 ## The summary of the command's own groups (field assessment "commands"); {} before the first assessment.
 static func own_summary(battle: State, command: int) -> Dictionary:

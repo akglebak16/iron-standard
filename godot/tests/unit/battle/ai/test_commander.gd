@@ -1,11 +1,13 @@
 extends SceneTree
-## Army commander, stage 1g parts 1, 2, 4, 5 and 6 (DESIGN.md 4.2, #266, #267, #269, #270, #271): the "commander" profile, decisions on its
+## Army commander, stage 1g parts 1–6 (DESIGN.md 4.2, #266–#271): the "commander" profile, decisions on its
 ## own tick of the schedule and execution every tick, the attack plan (march speed by the enemy shooters' reach, no charge
 ## timer, archers behind their line), the defence and waiting plans, the plan switch with hysteresis and patience, the
 ## call-off of a charge when the plan changes, the cavalry roles (the way round the weak edge, the hunt for shooters, the
 ## counter-strike), the shield wall under fire, the same code for both sides, the field assessment kept by the morale check, the plan scores and the
 ## cavalry role in the trace, and a battle that the trace does not change. Part 6: the allies under the enemy's profile,
-## their support plan beside the player's army (keep the open flank, attack when he goes, fall back with him).
+## their support plan beside the player's army (keep the open flank, attack when he goes, fall back with him). Part 3: the
+## general retreat after heavy losses (archers first, the infantry backing in formation, the cavalry covering), the men
+## leaving the field alive, and a whole battle with a retreat that ends and sends them back to their army.
 const Commander = preload("res://core/battle/simulation/ai/commander.gd")
 const Profiles = preload("res://core/battle/simulation/ai/profiles.gd")
 const Tactics = preload("res://core/battle/rules/tactics.gd")
@@ -53,10 +55,16 @@ func _initialize() -> void:
 	_test_support_attack()
 	_test_support_fall_back()
 	_test_support_alone()
+	_test_retreat_cause()
+	_test_retreat_weights()
+	_test_retreat()
+	_test_retreat_leaves_field()
+	_test_support_no_retreat()
 	var catalog := Catalog.new()
 	assert(Loader.populate(catalog))
 	_test_session(catalog)
 	_test_allies_session(catalog)
+	_test_retreat_session(catalog)
 	print("Commander tests passed")
 	quit(0)
 
@@ -444,6 +452,7 @@ func _test_stand_down() -> void:
 	cavalry.center += Vector2(-200, 0)
 	battle.reserve[1].clear()
 	battle.reserve[0].assign(["zz_reserve", "zz_reserve", "zz_reserve", "zz_reserve", "zz_reserve", "zz_reserve", "zz_reserve", "zz_reserve"]) # Weaker now.
+	battle.commanders[Config.COMMAND_ENEMY].start_strength = -1.0 # The reserve was never there: no losses, no retreat.
 	Morale.tick(battle)
 	mind = _decide(battle, Config.COMMAND_ENEMY, 10.0 + Config.AI_CMD_PLAN_HOLD_SECONDS)
 	assert(mind.plan == Commander.PLAN_DEFENCE)
@@ -463,6 +472,7 @@ func _test_stand_down() -> void:
 	infantry.order = Config.ORDER_CHARGE
 	battle.reserve[1].clear()
 	battle.reserve[0].assign(["zz_reserve", "zz_reserve", "zz_reserve", "zz_reserve", "zz_reserve", "zz_reserve", "zz_reserve", "zz_reserve"])
+	battle.commanders[Config.COMMAND_ENEMY].start_strength = -1.0
 	Morale.tick(battle)
 	battle.assessment.sides[1].groups[Config.GROUP_INFANTRY].engaged = true
 	mind = _decide(battle, Config.COMMAND_ENEMY, 20.0)
@@ -851,6 +861,144 @@ func _test_support_alone() -> void:
 	mind = _decide(battle, Config.COMMAND_ALLY, 11.0)
 	assert(mind.plan in Commander.PLANS, "A plan of their own: %s" % mind.plan)
 
+## Part 3: when the side retreats (DESIGN.md 4.2.3). Losses first: a side outnumbered from the start keeps fighting (the
+## odds are the morale check's own cause, #251); after heavy losses the enemy far stronger, or stronger with the own
+## groups wavering; never while the side is as strong as the enemy.
+func _test_retreat_cause() -> void:
+	var mind := Commander.Mind.new()
+	var low := Config.AI_CMD_RETREAT_HELD - 0.05
+	for case in [[1.0, 0.2, 0.0, ""], [Config.AI_CMD_RETREAT_HELD, 0.2, 1.0, ""],
+			[low, Config.AI_CMD_RETREAT_RATIO - 0.01, 0.0, Commander.REASON_BEATEN],
+			[low, Config.AI_CMD_RETREAT_RATIO, Config.AI_CMD_RETREAT_WAVERING - 0.01, ""],
+			[low, Config.AI_CMD_RETREAT_RATIO, Config.AI_CMD_RETREAT_WAVERING, Commander.REASON_SHAKEN],
+			[low, Config.AI_CMD_RETREAT_SHAKEN_RATIO, 1.0, ""], [0.1, INF, 1.0, ""]]:
+		mind.held = case[0]
+		mind.ratio = case[1]
+		mind.shaken = case[2]
+		assert(Commander.retreat_cause(mind) == case[3], "L %.2f R %.2f W %.2f: %s" % [case[0], case[1], case[2], Commander.retreat_cause(mind)])
+
+## Part 3: L against the strength at the first assessment the command saw (the waiting reserve in full), W from the
+## wavering or fleeing groups' strength; both sides.
+func _test_retreat_weights() -> void:
+	for command in [Config.COMMAND_ENEMY, Config.COMMAND_PLAYER]:
+		var battle := _field(command)
+		Morale.tick(battle)
+		var mind := _decide(battle, command)
+		assert(mind.held == 1.0 and mind.shaken == 0.0 and mind.start_strength > 0.0)
+		var start := mind.start_strength
+		var groups: Array = battle.groups[command]
+		for unit: Unit in groups[Config.GROUP_ARCHERS].units:
+			unit.dead = true
+		Morale.tick(battle)
+		mind = _decide(battle, command, 11.0)
+		assert(is_equal_approx(mind.start_strength, start) and is_equal_approx(mind.held, 9.0 / 13.0), "L %.3f" % mind.held)
+		groups[Config.GROUP_INFANTRY].morale_state = Config.MORALE_GROUP_WAVERING
+		mind = _decide(battle, command, 11.5)
+		assert(is_equal_approx(mind.shaken, 6.0 / 9.0), "W %.3f" % mind.shaken)
+
+## Part 3: the general retreat, both sides. After heavy losses against a stronger enemy the plan is "retreat" whatever
+## the fight the side is bound by; the infantry and the archers back (the "back" order) straight to the own field edge,
+## the archers at their own speed, the infantry in formation facing the enemy and slower, nobody charging; the cavalry
+## covers beside the line and charges what comes close. The side's waiting reserve stays off the field. The retreat is
+## never left, even once the enemy is gone.
+func _test_retreat() -> void:
+	for command in [Config.COMMAND_ENEMY, Config.COMMAND_PLAYER]:
+		var side := State.side_of(command)
+		var battle := _field(command)
+		battle.ai_trace = DecisionTrace.new()
+		Morale.tick(battle)
+		var mind := _decide(battle, command)
+		assert(mind.plan != Commander.PLAN_RETREAT)
+		battle.reserve_caps[side] = 12
+		var groups: Array = battle.groups[command]
+		for kind_count in [[Config.GROUP_INFANTRY, 2], [Config.GROUP_ARCHERS, 3], [Config.GROUP_CAVALRY, 2]]:
+			for i in kind_count[1]:
+				groups[kind_count[0]].units[i].dead = true
+		Morale.tick(battle)
+		battle.assessment.commands[command].groups[Config.GROUP_INFANTRY].engaged = true # Bound by the fight: no matter.
+		groups[Config.GROUP_INFANTRY].order = Config.ORDER_CHARGE
+		mind = _decide(battle, command, 11.0)
+		assert(mind.held < Config.AI_CMD_RETREAT_HELD and mind.ratio < Config.AI_CMD_RETREAT_RATIO)
+		assert(mind.plan == Commander.PLAN_RETREAT and mind.reason == Commander.REASON_BEATEN, "%s %s" % [mind.plan, mind.reason])
+		assert(battle.ai_trace.plans[side] == Commander.PLAN_RETREAT)
+		assert(battle.reserve_caps[side] == 0, "The waiting reserve stays with the army on the map")
+		var edge := battle.arena_size.x if side == 1 else 0.0
+		var foe := battle.centroid(1 - side)
+		var infantry: Group = groups[Config.GROUP_INFANTRY]
+		var archers: Group = groups[Config.GROUP_ARCHERS]
+		var cavalry: Group = groups[Config.GROUP_CAVALRY]
+		var foot_task: Commander.Task = mind.tasks[Config.GROUP_INFANTRY]
+		var bow_task: Commander.Task = mind.tasks[Config.GROUP_ARCHERS]
+		for pair in [[infantry, foot_task], [archers, bow_task]]:
+			assert(pair[0].backing and pair[0].order == Config.ORDER_HOLD, "The foot backs")
+			assert(pair[1].active and is_equal_approx(pair[1].point.x, edge) and pair[1].charge_within == INF, "Straight to the own edge, no charge")
+		assert(foot_task.face.distance_to(foe) < infantry.center.distance_to(foe), "The infantry faces the enemy as it backs")
+		assert(bow_task.speed > foot_task.speed, "The archers go first: %.1f, %.1f" % [bow_task.speed, foot_task.speed])
+		var cover: Commander.Task = mind.tasks[Config.GROUP_CAVALRY]
+		assert(mind.role == Commander.ROLE_COVER and cover.active and cover.charge_within == Config.AI_CAVALRY_CHARGE_DISTANCE and not cavalry.backing)
+		assert(absf(cover.point.y - infantry.center.y) > Config.AI_CMD_RETREAT_COVER, "Beside the line, beyond its edge")
+		# Executed: the line backs towards the edge facing the enemy, the archers go faster.
+		var line_x := infantry.center.x
+		var bows_x := archers.center.x
+		for tick in 60:
+			Commander.execute(battle, command, DT)
+		assert(absf(infantry.center.x - edge) < absf(line_x - edge) and absf(archers.center.x - edge) < absf(bows_x - edge))
+		assert(absf(archers.center.x - bows_x) > absf(infantry.center.x - line_x))
+		assert(absf(wrapf(infantry.direction - (foe - infantry.center).angle(), -PI, PI)) < 0.5, "Facing the enemy")
+		assert(infantry.order == Config.ORDER_HOLD and archers.order == Config.ORDER_HOLD)
+		# For good: the enemy is gone and the side would be far stronger.
+		for group: Group in battle.foe_groups(command):
+			for unit: Unit in group.units.slice(0, group.units.size() - 1):
+				unit.dead = true
+		Morale.tick(battle)
+		mind = _decide(battle, command, 20.0)
+		assert(mind.ratio > 1.0 and mind.plan == Commander.PLAN_RETREAT, "The retreat is never left")
+
+## Part 3: a ready man of the retreating command within AI_CMD_RETREAT_EXIT of the own field edge leaves the field alive
+## and not fleeing; the others stay. Both sides.
+func _test_retreat_leaves_field() -> void:
+	for command in [Config.COMMAND_ENEMY, Config.COMMAND_PLAYER]:
+		var side := State.side_of(command)
+		var battle := _field(command)
+		Morale.tick(battle)
+		var mind := _decide(battle, command)
+		var groups: Array = battle.groups[command]
+		for unit: Unit in groups[Config.GROUP_ARCHERS].units + groups[Config.GROUP_CAVALRY].units.slice(0, 2):
+			unit.dead = true
+		for unit: Unit in groups[Config.GROUP_INFANTRY].units.slice(0, 2):
+			unit.dead = true
+		Morale.tick(battle)
+		mind = _decide(battle, command, 11.0)
+		assert(mind.plan == Commander.PLAN_RETREAT)
+		var edge := battle.arena_size.x if side == 1 else 0.0
+		var out: Array[Unit] = []
+		for unit: Unit in groups[Config.GROUP_INFANTRY].units.slice(2, 4):
+			unit.position = Vector2(edge + (-1.0 if side == 1 else 1.0) * (Config.AI_CMD_RETREAT_EXIT - 10.0), unit.position.y)
+			out.append(unit)
+		var stays: Unit = groups[Config.GROUP_INFANTRY].units[4]
+		stays.position = Vector2(edge + (-1.0 if side == 1 else 1.0) * (Config.AI_CMD_RETREAT_EXIT + 10.0), stays.position.y)
+		mind = _decide(battle, command, 11.5)
+		for unit in out:
+			assert(unit.gone and not unit.fleeing and not unit.dead, "Left the field alive")
+		assert(not stays.gone and mind.left == out.size(), "%d left" % mind.left)
+		for unit: Unit in battle.foe_groups(command)[Config.GROUP_INFANTRY].units:
+			assert(not unit.gone, "The enemy stays")
+
+## Part 3: the allies beside the player's army do not retreat on their own (question 27): they stay with his army.
+func _test_support_no_retreat() -> void:
+	var battle := _ally_field()
+	var mind := _decide(battle, Config.COMMAND_ALLY)
+	for group: Group in battle.groups[Config.COMMAND_ALLY]:
+		for unit: Unit in group.units.slice(0, group.units.size() - 1):
+			unit.dead = true
+	for group: Group in battle.groups[Config.COMMAND_PLAYER]:
+		for unit: Unit in group.units.slice(0, group.units.size() - 1):
+			unit.dead = true
+	Morale.tick(battle)
+	mind = _decide(battle, Config.COMMAND_ALLY, 11.0)
+	assert(mind.held < Config.AI_CMD_RETREAT_HELD and mind.ratio < Config.AI_CMD_RETREAT_RATIO)
+	assert(mind.plan != Commander.PLAN_RETREAT, "With the player's army on the field: %s" % mind.plan)
+
 ## Part 6 in a whole battle: the allies follow the enemy's profile (the commander leads them, the reference brain does
 ## where the enemy is on it). The player holds: the allied line charges only after his army is in battle. (The native and
 ## the GDScript field assessment with allies are compared bit for bit by test_native_morale.gd.)
@@ -891,3 +1039,51 @@ func _test_allies_session(catalog: Catalog) -> void:
 	for tick in 200:
 		plain.step()
 	assert(plain._state.commanders[Config.COMMAND_ALLY] == null, "Under the reference enemy the reference brain leads the allies")
+
+## Part 3 in a whole battle: the commander's army, weaker than the reference army against it, retreats after heavy
+## losses; the men who reach the own field edge leave it alive, the battle ends as a victory of the other side, and the
+## result sends every enemy man who did not die (left the field, fled, still standing, the reserve that never came in)
+## back to his army on the map, as with a rout (`enemyLeft`). The result has the same fields as before: saves keep their
+## shape.
+func _test_retreat_session(catalog: Catalog) -> void:
+	var setup: Setup = load("res://content/scenarios/demo_battle.tres").to_setup()
+	setup.hero_profile.clear()
+	setup.companion_profiles.clear()
+	setup.player_unit_cap = 100
+	setup.enemy_unit_cap = 100
+	setup.player_army.assign([{"type": "n1", "n": 40}, {"type": "n2a", "n": 20}, {"type": "n3c", "n": 12}])
+	setup.enemy_army.assign([{"type": "e1", "n": 24}, {"type": "e2a", "n": 12}, {"type": "e3c", "n": 8}])
+	setup.player_ai_profile = Config.AI_PROFILE_REFERENCE
+	setup.enemy_ai_profile = Config.AI_PROFILE_COMMANDER
+	var session = Factory.create(setup, catalog, null, null, null, Contacts.create(), Movement.create(), Columns.create())
+	var state: State = session._state
+	state.mark_gone(session._hero)
+	var retreat_at := -1
+	for tick in 14400:
+		session.step()
+		var mind = state.commanders[Config.COMMAND_ENEMY]
+		if retreat_at < 0 and mind != null and mind.plan == Commander.PLAN_RETREAT:
+			retreat_at = tick
+		if session._outcome in [session.Outcome.VICTORY, session.Outcome.DEFEAT]:
+			break
+	assert(retreat_at >= 0, "The weaker commander's army retreats")
+	assert(session._outcome == session.Outcome.VICTORY, "The battle ends: a retreat is the enemy's defeat")
+	var left := 0
+	var alive := 0
+	for unit: Unit in state.units:
+		if unit.side != 1 or unit.dead:
+			continue
+		alive += 1
+		if unit.gone and not unit.fleeing:
+			left += 1
+	var result: Dictionary = session._result
+	var returned := 0
+	for troop_id in result.enemyLeft:
+		returned += int(result.enemyLeft[troop_id])
+	assert(left > 0, "Men left the field alive in the retreat")
+	assert(returned == alive + state.reserve[1].size(), "Every enemy man who did not die goes back to his army: %d, %d" % [returned, alive])
+	assert(result.enemyDead + returned == result.enemyTotal)
+	for key in ["win", "dead", "wounded", "left", "enemyLeft", "enemyDead", "enemyTotal", "xp", "time"]:
+		assert(result.has(key))
+	print("Retreat: at %.1f s, %d of %d enemy men left the field, the battle ended at %.1f s" % [retreat_at * DT, left, int(result.enemyTotal), session._elapsed_seconds])
+

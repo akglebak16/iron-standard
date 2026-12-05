@@ -288,6 +288,19 @@ const AI_CMD_WALL_SHIELD_SHARE := 0.5
 const AI_CMD_WALL_SPACING := 0.8
 const AI_CMD_WALL_ARROW_BLOCK := 0.15
 const AI_CMD_WALL_CLEAR_SECONDS := 2.0
+# General retreat (part 3, #268, DESIGN.md 4.2.3): once the side holds less than AI_CMD_RETREAT_HELD of its strength at
+# the start (L, the waiting reserve counted in full) and the enemy is stronger, by a quarter and more (R below
+# AI_CMD_RETREAT_RATIO) or with at least AI_CMD_RETREAT_WAVERING of the own strength in wavering or fleeing groups (R
+# below AI_CMD_RETREAT_SHAKEN_RATIO), the army leaves the field for good. A side outnumbered from the start (L near 1)
+# does not: the odds are the morale check's own cause (#251). The archers go first, the infantry backs in formation
+# facing the enemy, the cavalry covers the line AI_CMD_RETREAT_COVER beyond its edge and goes last. A ready man within
+# AI_CMD_RETREAT_EXIT of the own field edge has left the field, alive and not fleeing.
+const AI_CMD_RETREAT_HELD := 0.5
+const AI_CMD_RETREAT_RATIO := 0.8
+const AI_CMD_RETREAT_WAVERING := 0.5
+const AI_CMD_RETREAT_SHAKEN_RATIO := 1.0
+const AI_CMD_RETREAT_COVER := 150.0
+const AI_CMD_RETREAT_EXIT := 60.0
 # Field assessment (DESIGN.md 4.1). Unit classes for the "who beats whom" matrix, read from properties, not troop IDs.
 const AI_CLASS_FOOT := 0
 const AI_CLASS_SPEAR := 1 # Foot with anti_cavalry.
