@@ -1,6 +1,8 @@
 extends RefCounted
 ## The player's party on the world map: position, route and walking speed (speedOf / moveAlong / pathTo in src/05_world.js).
 const Pathfinder = preload("res://core/campaign/world/pathfinder.gd")
+const TravelPace = preload("res://core/campaign/world/travel_pace.gd")
+const SPEED := 18.0  # map units per hour on open ground
 
 var name := "Отряд"
 var x := 0.0
@@ -37,14 +39,7 @@ func has_route() -> bool:
 ## Walking speed in map units per hour. Troop and perk modifiers come with the party rules.
 func speed_of(paths: Pathfinder) -> float:
 	var world := paths.world
-	var k := world.cell_of(x, y)
-	var t: int = world.cells[k]
-	var m := 0.72 if t == 2 else 0.78 if t == 3 else 1.0
-	if world.bio[k] == 1:
-		m *= 0.85
-	if paths.road[k] != 0:
-		m *= 1.3
-	return 18.0 * m
+	return SPEED * TravelPace.factor(world, paths.road, world.cell_of(x, y), false)
 
 ## Moves along the route; returns true once it is finished.
 func move_along(paths: Pathfinder, dh: float) -> bool:

@@ -772,6 +772,10 @@ func _on_hover(world_pos: Vector2, screen_pos: Vector2) -> void:
 		hud.show_tip({}, screen_pos)
 		return
 	var p: Dictionary = state.party_near(world_pos.x, world_pos.y, 30.0)
+	var own := Vector2(state.player.x - world_pos.x, state.player.y - world_pos.y).length()
+	if own < 30.0 and not state.player.inside and not state.player.away and (p.is_empty() or own <= Vector2(p.x - world_pos.x, p.y - world_pos.y).length()):
+		hud.show_tip({}, screen_pos, WorldTips.player_tip(state))
+		return
 	if not p.is_empty():
 		hud.show_tip({}, screen_pos, WorldTips.party_tip(state, p, _factions))
 		return

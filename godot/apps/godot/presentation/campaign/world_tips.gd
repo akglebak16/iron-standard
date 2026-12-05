@@ -4,6 +4,17 @@ const Rules = preload("res://core/campaign/world/party_rules.gd")
 const WorldSiege = preload("res://core/campaign/world/world_siege.gd")
 const AutoBattle = preload("res://core/campaign/world/auto_battle.gd")
 const SettlementLayer = preload("res://apps/godot/presentation/campaign/settlement_layer.gd")
+const TravelPace = preload("res://core/campaign/world/travel_pace.gd")
+
+## Speed lines of a party tooltip (#349): whole phrases with placeholders, so a translation can reorder them (#110).
+const SPEED_LINE := "Ход: ≈ %s лиги в день"
+const PACE_NAMES := {"forest": "лес", "hills": "холмы", "snow": "снега", "road": "дорога", "bandit": "разбойничья сноровка"}
+const PACE_FACTOR := "%s %s%d%%"
+const PARTY_FOOT := "Пеший отряд"
+const PARTY_MOUNTED := "Конный отряд"
+const GROUND_PLAIN := "Ровная местность без дороги"
+const PLAYER_TITLE := "Твой отряд"
+const PLAYER_TROOPS := "%d бойцов"
 
 static func rel_name(v: float) -> String:
 	if v < -20.0:
@@ -32,7 +43,34 @@ static func party_tip(state: RefCounted, p: Dictionary, factions) -> String:
 		lines.append(house.name)
 	var power: Array = AutoBattle.relative_power(state.player.troops, p.troops, state.roster.info)
 	lines.append(power[0] + ("  ·  враг" if Rules.hostile_to_player(p, state.player.rel) else ""))
+	var terrain = state.map.terrain
+	var pace := TravelPace.factors(terrain, state.map.paths.road, terrain.cell_of(p.x, p.y), p.kind == "bandit")
+	lines.append_array(speed_lines(state.roster.speed_of(p), pace, PARTY_MOUNTED if state.roster.mounted_only(p) else PARTY_FOOT))
 	return "\n".join(lines)
+
+## The player's own party under the mouse.
+static func player_tip(state: RefCounted) -> String:
+	var player = state.player
+	var terrain = state.map.terrain
+	var pace := TravelPace.factors(terrain, state.map.paths.road, terrain.cell_of(player.x, player.y), false)
+	var lines := [PLAYER_TITLE, PLAYER_TROOPS % Rules.troop_count(player.troops)]
+	lines.append_array(speed_lines(player.speed_of(state.map.paths), pace, ""))
+	return "\n".join(lines)
+
+## Two lines: the speed in leagues a day, then what makes it so (`lead` goes first: a foot or a mounted party).
+## `speed` is the party's speed_of in map units per hour, `pace` is TravelPace.factors() at its cell.
+static func speed_lines(speed: float, pace: Array, lead: String) -> Array:
+	var parts := []
+	if lead != "":
+		parts.append(lead)
+	for f in pace:
+		var pct := roundi((float(f[1]) - 1.0) * 100.0)
+		parts.append(PACE_FACTOR % [PACE_NAMES[f[0]], "+" if pct > 0 else "−", absi(pct)])
+	if parts.is_empty():
+		parts.append(GROUND_PLAIN)
+	var reasons := " · ".join(parts)
+	reasons = reasons.left(1).to_upper() + reasons.substr(1)
+	return [SPEED_LINE % String.num(TravelPace.leagues_per_day(speed), 1).replace(".", ","), reasons]
 
 static func settlement_tip(state: RefCounted, s: Dictionary, factions) -> String:
 	var lines := [s.name]
