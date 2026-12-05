@@ -13,6 +13,9 @@ extends RefCounted
 ## outlaw hunts or that flees calls like a lord.
 ## The enemy of my enemy (#314): lords and vassals of other factions answer fights and hunted callers too, on the side that
 ## world_skirmish.join_side gives them; the beacons are the same, only the evaluator reads more of them.
+## Joint hunts (#316): the same pass lists who hunts whom (the pack of a hunt), the gatherings of hunts and who rides to each;
+## a gatherer strikes once the gathered are strong enough, and all who answered hunt the target at once. This replaces the
+## instant rally of every own party within 160 (WorldSkirmish.rally).
 const Rules = preload("res://core/campaign/world/party_rules.gd")
 const Roster = preload("res://core/campaign/world/party_roster.gd")
 const Config = preload("res://core/campaign/config.gd")
@@ -29,7 +32,7 @@ var player: RefCounted  # PlayerParty: x, y, troops, rel, busy, inside, away
 var undead: RefCounted = null  # WorldUndead, optional
 var clans: RefCounted = null   # WorldClans, optional: rulers survive lost fights
 var vassals: RefCounted = null  # WorldVassals, optional: the player's retinues
-var skirmish: RefCounted = null # WorldSkirmish, optional: fights lasting hours, rallying neighbours
+var skirmish: RefCounted = null # WorldSkirmish, optional: fights lasting hours, allies nearby
 var goals := Goals.new()
 var threat_map: Callable = Callable()  # () -> ThreatMap (WorldState.threat_map), optional
 var native: RefCounted = null          # optional port of the native world kernel (ADR-025): contact pairs
@@ -44,6 +47,10 @@ var _caravan_cache: Array = []   # caravans on the map, with _call_cache (_beaco
 var _caught := {}                # lord or vassal id -> the party, while it is in a fight (an answer rides on to it)
 var _call_of := {}               # caller id -> its call
 var _answers := {}               # caller id -> own parties riding to it (goal "rescue")
+var _chasers := {}               # target id -> parties hunting it (#316: the pack of a hunt)
+var _muster_cache: Array = []    # gatherings of hunts of the step (#316)
+var _muster_of := {}             # gatherer id -> its gathering
+var _rallies := {}               # gatherer id -> parties riding to its gathering (goal "rally")
 
 func _init(r: Roster, p: RefCounted) -> void:
 	roster = r
@@ -65,6 +72,10 @@ func _init(r: Roster, p: RefCounted) -> void:
 	goals.calls = _calls
 	goals.call_detail = _call_detail
 	goals.caravans = _caravans
+	goals.chasers = _chasers_of
+	goals.musters = _musters
+	goals.muster_detail = _muster_detail
+	goals.answers = _rallies_of
 
 ## Breaks the links to the world so a disposed campaign is freed.
 func dispose() -> void:
@@ -80,6 +91,10 @@ func dispose() -> void:
 	_caught = {}
 	_call_of = {}
 	_answers = {}
+	_chasers = {}
+	_muster_cache = []
+	_muster_of = {}
+	_rallies = {}
 
 func _at_war(a: String, b: String) -> bool:
 	return Rules.at_war(a, b, roster.diplomatic_wars)
@@ -106,16 +121,32 @@ func _caravans() -> Array:
 	_beacons()
 	return _caravan_cache
 
+## Parties hunting the party `id` this step (#316, the pack of a hunt).
+func _chasers_of(id: Variant) -> Array:
+	_beacons()
+	return _chasers.get(id, [])
+
+## Gatherings of hunts of the step (#316): [{id, fac, x, y, party, tid}]; the rest comes from _muster_detail.
+func _musters() -> Array:
+	_beacons()
+	return _muster_cache
+
+## Parties riding to the gathering of `id` this step (#316).
+func _rallies_of(id: Variant) -> Array:
+	_beacons()
+	return _rallies.get(id, [])
+
 ## The beacons of a world step (DESIGN.md §5.7.2), built on first request in one pass over the parties: the fighters for
 ## WorldSkirmish.battles, the hunters and the fleeing lords and vassals for the calls, the caravans for the escort (#315).
 ## A caller is a free lord, vassal or caravan (not hidden, locked or in a fight) that hostile parties hunt or that flees.
 ## The same pass notes who already rides to which caller (`_answers`). Only reads; strengths and the threat map are asked
-## for in _call_detail, when somebody who could answer is near.
+## for in _call_detail, when somebody who could answer is near. Since #316 it also keeps who hunts whom (`_chasers`), the
+## gatherings of hunts and who rides to each (`_rallies`).
 func _beacons() -> void:
 	if _call_cache != null:
 		return
 	var fighters: Array = []
-	var hunters := {}  # hunted party id -> its hunters
+	var hunters := _chasers  # hunted party id -> its hunters
 	var free := {}     # party id -> a free lord or vassal
 	var fleeing: Array = []
 	_caravan_cache = []
@@ -126,12 +157,24 @@ func _beacons() -> void:
 				_caught[p.id] = p  # caught already: an answer rides on to its fight
 			continue
 		var st = p.get("state")
-		if st == "roam" and p.get("goal") == "rescue":
+		var goal = p.get("goal")
+		if st == "roam" and goal == "rescue":
 			var g = p.get("gid")
 			if _answers.has(g):
 				_answers[g].append(p)
 			else:
 				_answers[g] = [p]
+		elif goal == "gather":
+			if st != "hunt" and st != "flee" and not p.hide and p.get("gid") != null:
+				var m := {"id": p.id, "fac": p.fac, "x": p.x, "y": p.y, "party": p, "tid": p.gid}
+				_muster_cache.append(m)
+				_muster_of[p.id] = m
+		elif goal == "rally" and st != "hunt" and st != "flee":
+			var g = p.get("gid")
+			if _rallies.has(g):
+				_rallies[g].append(p)
+			else:
+				_rallies[g] = [p]
 		if st == "hunt":
 			var t = p.get("tid")
 			if t != null:
@@ -155,6 +198,29 @@ func _beacons() -> void:
 	for c in fleeing:
 		if not hunters.has(c.id):
 			_call(c, [])
+
+## What a gathering of a hunt needs (#316), worked out once per step and only for one somebody could answer: the target
+## (`target`, `strength`), the strength of the gatherer with those riding to it (`pledged`), the hours left until it is given
+## up (`left`) and the hunt ratio of the gatherer (`ratio`). {} when the target is gone, hidden or already in a fight.
+func _muster_detail(m: Dictionary) -> Dictionary:
+	if m.has("target"):
+		return m
+	if m.has("none"):
+		return {}
+	var t := roster.party_by_id(m.tid)
+	if t.is_empty() or t.hide or t.get("fight"):
+		m.none = true
+		return {}
+	var leader: Dictionary = m.party
+	var pledged := roster.strength_of(leader)
+	for h in _rallies.get(m.id, []):
+		pledged += roster.strength_of(h)
+	m.target = t
+	m.strength = roster.strength_of(t)
+	m.pledged = pledged
+	m.left = maxf(0.0, Config.GOAL_GATHER_HOURS - float(leader.get("ga", 0.0)))
+	m.ratio = float(Goals.profile(leader).get("hunt_ratio", 0.75))
+	return m
 
 func _call(c: Dictionary, hunters: Array) -> void:
 	var e := {"id": c.id, "fac": c.fac, "x": c.x, "y": c.y, "party": c, "hunters": hunters}
@@ -244,6 +310,10 @@ func _fresh() -> void:
 	_caught = {}
 	_call_of = {}
 	_answers = {}
+	_chasers = {}
+	_muster_cache = []
+	_muster_of = {}
+	_rallies = {}
 
 func step(dh: float) -> void:
 	_fresh()
@@ -387,6 +457,10 @@ func ai_party(p: Dictionary, dh: float) -> void:
 		_assist(p)
 	elif p.get("goal", "") == "rescue":
 		_rescue(p, dh)
+	elif p.get("goal", "") == "gather":
+		_gather(p, dh)
+	elif p.get("goal", "") == "rally":
+		_rally(p, dh)
 	if p.pi < p.path.size():
 		if roster.move_along(p, dh):
 			_arrived(p)
@@ -501,10 +575,6 @@ func _apply(p: Dictionary, c: Dictionary, ctx: Dictionary) -> void:
 			p.tpl = pl
 			p.state = "hunt"
 			roster.path_to(p, c.x, c.y)
-			if skirmish != null and not pl and not ctx.army:
-				var t := roster.party_by_id(c.gid)
-				if not t.is_empty():
-					skirmish.rally(p, t)
 		"flee":
 			_flee(p, Vector2(c.x, c.y), ctx, c.get("friends", []), float(c.get("foe", 0.0)))
 		"rest", "raid", "assault":
@@ -537,6 +607,20 @@ func _apply(p: Dictionary, c: Dictionary, ctx: Dictionary) -> void:
 			p.state = "roam"
 			roster.path_to(p, c.x, c.y)
 		"rescue":
+			p.tid = null
+			p.tpl = false
+			p.state = "roam"
+			p.rp = Config.GOAL_CHASE_REPATH_HOURS
+			roster.path_to(p, c.x, c.y)
+		"gather":
+			p.tid = null  # waits where it is for those who answer (#316)
+			p.tpl = false
+			p.state = "idle"
+			p.path = []
+			p.pi = 0
+			p.wait = Config.GOAL_WAIT_PER_THINK
+			p.rp = 0.0
+		"rally":
 			p.tid = null
 			p.tpl = false
 			p.state = "roam"
@@ -649,6 +733,77 @@ func _rescue(p: Dictionary, dh: float) -> void:
 		p.wait = 0.0
 		return
 	_guard(p, c, dh)
+
+## A gathering of a hunt (#316): the gatherer waits where it is, its goal kept alive; every GOAL_CHASE_REPATH_HOURS it counts
+## those who answered and stand within GOAL_GATHER_RADIUS, and once they are strong enough together (the target weaker than
+## the hunt ratio of their strength) and the target is in sight, they strike. A target gone, hidden or caught in a fight ends
+## the wait; the evaluation drops the goal.
+func _gather(p: Dictionary, dh: float) -> void:
+	if p.state == "hunt" or p.state == "flee":
+		return
+	p.wait = maxf(float(p.get("wait", 0.0)), Config.GOAL_WAIT_PER_THINK)
+	p.rp = float(p.get("rp", 0.0)) - dh
+	if p.rp > 0.0:
+		return
+	p.rp = Config.GOAL_CHASE_REPATH_HOURS
+	var t := roster.party_by_id(p.get("gid"))
+	if t.is_empty() or t.hide or t.get("fight"):
+		p.wait = 0.0
+		return
+	_beacons()
+	var riders: Array = _rallies.get(p.id, [])
+	var prof := Goals.profile(p)
+	if riders.is_empty() or _dist(t, p) > float(prof.sight):
+		return
+	var gathered := roster.strength_of(p)
+	for h in riders:
+		if _dist(h, p) <= Config.GOAL_GATHER_RADIUS:
+			gathered += roster.strength_of(h)
+	if roster.strength_of(t) < gathered * float(prof.hunt_ratio):
+		_strike(p, t, riders)
+
+## The strike of a gathering (#316): the gatherer and all who answered it hunt the target at once; those still on the way
+## ride straight at the target.
+func _strike(p: Dictionary, t: Dictionary, riders: Array) -> void:
+	for q in [p] + riders:
+		if q.get("fight") or q.hide or not q in roster.parties:
+			continue
+		var old := Goals.goal_key(q)
+		q.goal = "hunt"
+		q.gid = t.id
+		q.ga = 0.0
+		q.wait = 0.0
+		q.state = "hunt"
+		q.tid = t.id
+		q.tpl = false
+		q.rp = Config.GOAL_CHASE_REPATH_HOURS
+		roster.path_to(q, t.x, t.y)
+		goals.note(old, q)
+
+## An answer to a gathering (#316): rides to the gatherer, re-planned now and then, and waits by it, its goal kept alive. The
+## ride ends when the gathering is over: given up, or the gatherer gone or caught (after the strike it already hunts).
+func _rally(p: Dictionary, dh: float) -> void:
+	if p.state == "hunt" or p.state == "flee":
+		return
+	_beacons()
+	var m: Variant = _muster_of.get(p.get("gid"))
+	if m == null:
+		if p.state == "roam":
+			p.path = []
+			p.pi = 0
+			p.state = "idle"
+		p.wait = 0.0
+		return
+	var c: Dictionary = m.party
+	if _dist(c, p) <= Config.GOAL_GATHER_RADIUS * 0.5:
+		p.wait = maxf(float(p.get("wait", 0.0)), Config.GOAL_WAIT_PER_THINK)
+		return
+	p.rp = float(p.get("rp", 0.0)) - dh
+	if p.rp > 0.0 and p.pi < p.path.size():
+		return
+	p.rp = Config.GOAL_CHASE_REPATH_HOURS
+	p.state = "roam"
+	roster.path_to(p, c.x, c.y)
 
 ## A fleeing lord, vassal or caravan (#315) whose call is answered turns its flight towards the nearest own party riding to
 ## it, when that one is closer than the end of its flight and safe to run to (#313): the two meet half-way.
@@ -796,7 +951,7 @@ func _arrived(p: Dictionary) -> void:
 				p.wait = float(roster.rint(Config.GOAL_PATROL_WAIT.x, Config.GOAL_PATROL_WAIT.y)) if p.kind != "cvass" else 0.0
 			"defend":
 				p.wait = float(Config.GOAL_DEFEND_WAIT)
-			"escort", "assist", "rescue":
+			"escort", "assist", "rescue", "rally":
 				p.wait = Config.GOAL_WAIT_PER_THINK
 			"muster":
 				p.wait = float(Config.UNDEAD_MUSTER_WAIT)
