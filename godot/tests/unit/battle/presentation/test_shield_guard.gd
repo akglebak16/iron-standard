@@ -2,6 +2,7 @@ extends SceneTree
 ## Block with a shield: the figure without its resting shield plus the shield must repaint the troop
 ## sheet, the pose must match the native renderer, and blocks must raise and lower the shield.
 const Art = preload("res://apps/godot/visuals/original_art.gd")
+const Heraldic = preload("res://apps/godot/visuals/dominion_heraldic_art.gd")
 const UnitArt = preload("res://apps/godot/presentation/battle/unit_art.gd")
 const UnitView = preload("res://apps/godot/presentation/battle/unit_view.gd")
 const Motion = preload("res://apps/godot/presentation/battle/unit_motion.gd")
@@ -16,6 +17,7 @@ func _initialize() -> void:
 	for key in TROOPS:
 		for variant in 4:
 			_check_repaint(key, variant)
+	_check_dyed_shields()
 	_check_composed_hero()
 	_check_pose()
 	_check_reactions()
@@ -32,6 +34,18 @@ static func _image(texture: Texture2D) -> Image:
 	image.convert(Image.FORMAT_RGBA8)
 	return image
 
+static func _different(body: Image, repaint: Image) -> int:
+	var different := 0
+	for y in body.get_height():
+		for x in body.get_width():
+			# Premultiplied: the import bleeds colour into fully transparent pixels.
+			var a := body.get_pixel(x, y)
+			var b := repaint.get_pixel(x, y)
+			var delta := Color(a.r * a.a - b.r * b.a, a.g * a.a - b.g * b.a, a.b * a.a - b.b * b.a, a.a - b.a)
+			if maxf(maxf(absf(delta.r), absf(delta.g)), maxf(absf(delta.b), absf(delta.a))) > 0.1:
+				different += 1
+	return different
+
 func _check_repaint(key: String, variant: int) -> void:
 	var unit := _unit(key)
 	var troop := key.get_slice("|", 0)
@@ -44,17 +58,25 @@ func _check_repaint(key: String, variant: int) -> void:
 		repaint.blend_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(layer[1]))
 	var shield := _image(parts.shield)
 	repaint.blend_rect(shield, Rect2i(Vector2i.ZERO, shield.get_size()), Vector2i(parts.shield_origin))
-	var different := 0
-	for y in body.get_height():
-		for x in body.get_width():
-			# Premultiplied: the import bleeds colour into fully transparent pixels.
-			var a := body.get_pixel(x, y)
-			var b := repaint.get_pixel(x, y)
-			var delta := Color(a.r * a.a - b.r * b.a, a.g * a.a - b.g * b.a, a.b * a.a - b.b * b.a, a.a - b.a)
-			if maxf(maxf(absf(delta.r), absf(delta.g)), maxf(absf(delta.b), absf(delta.a))) > 0.1:
-				different += 1
+	var different := _different(body, repaint)
 	assert(different <= (MAX_MOUNTED_DIFFERENT_PIXELS if unit.mounted else 0), "%s v%d repaints %d pixels differently" % [key, variant, different])
 	assert(Rect2(Vector2.ZERO, body.get_size()).has_point(parts.shield_center))
+
+## Every faction's troops in the player's banner colours: the dyed figure is its dyed layers put together (#295).
+func _check_dyed_shields() -> void:
+	var checked := 0
+	for home in Heraldic.FACTIONS:
+		var spec: Dictionary = Heraldic.FACTIONS[home]
+		for troop: String in spec.foot + spec.cavalry:
+			var shield := _image(Heraldic.sprite(troop, "shield", 0, 0))
+			if not shield.get_used_rect().has_area():
+				continue
+			var body := _image(Heraldic.sprite(troop, "body", 0, 0))
+			var carried := _image(Heraldic.sprite(troop, "bare", 0, 0))
+			carried.blend_rect(shield, Rect2i(Vector2i.ZERO, shield.get_size()), Vector2i.ZERO)
+			assert(_different(body, carried) == 0, "dyed %s: the shield edge differs from its layers" % troop)
+			checked += 1
+	assert(checked >= 30, "every faction has shield bearers: %d" % checked)
 
 func _check_composed_hero() -> void:
 	var hero := {"id": 1, "look": {"helm": "nasal", "armor": "mail", "weapon": "sword", "shield": "kite"},

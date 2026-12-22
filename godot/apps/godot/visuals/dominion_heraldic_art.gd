@@ -312,6 +312,15 @@ static func _page(variant: int, banner: int, home: String, cavalry: bool) -> Tex
 		var height := int(frame.y)
 		var full_row := Rect2i(0, 0, image.get_width(), height)
 		var weapon_row := image.get_region(Rect2i(0, height, image.get_width(), height))
+		# The dye judges each pixel by its own colour, so a half-transparent shield edge over the coat is dyed otherwise than
+		# the edge and the coat apart. Repaint the resting shield from its layers: raising it then changes nothing else (#295).
+		var bare_row := (PARTS.size() + GUARD_PARTS.find("bare")) * height
+		var shield_row := (PARTS.size() + GUARD_PARTS.find("shield")) * height
+		if image.get_height() >= shield_row + height:
+			var shield := dyed.get_region(Rect2i(0, shield_row, image.get_width(), height))
+			var carried := dyed.get_region(Rect2i(0, bare_row, image.get_width(), height))
+			carried.blend_rect(shield, full_row, Vector2i.ZERO)
+			dyed.blit_rect_mask(carried, shield, full_row, Vector2i.ZERO)
 		for target in [2, 6, 7]:
 			var body_row := 3 if target == 7 else 0
 			dyed.blit_rect(dyed.get_region(Rect2i(0, body_row * height, image.get_width(), height)), full_row, Vector2i(0, target * height))
