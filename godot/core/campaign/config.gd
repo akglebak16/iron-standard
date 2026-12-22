@@ -81,6 +81,16 @@ const THREAT_FRONT_MIN := 20.0   # both sides need at least this influence in a 
 const THREAT_FRONT_BALANCE := 0.5 # |a - b| <= share of (a + b): neither side more than 3:1
 const THREAT_HAVEN_COST := 0.25  # strength per map unit of distance to the nearest own settlement
 
+# Safe routes (#318, DESIGN.md §5.7.11): a caravan on its trade route and a lord or vassal riding to rest check the route
+# once, when it is laid, on the threat map, and go round the worst place through one waypoint.
+const ROUTE_AVOID_DANGER := 1.0    # enemies felt on the way at least this many times the party's strength: go round
+const ROUTE_AVOID_STEP := 100.0    # the route is sampled this often (one threat-map cell)
+const ROUTE_AVOID_ENDS := 150.0    # not sampled this close to the start and the end: a detour does not help there
+const ROUTE_AVOID_OFFSETS := [300.0, 450.0, 600.0] # waypoints this far to either side of the worst place (fade radius 300)
+const ROUTE_AVOID_TRIES := 2       # waypoints searched at most per route (two searches of the pathfinder each)
+const ROUTE_AVOID_LONGER := 2.0    # a detour at most this many times as long as the direct route
+const ROUTE_AVOID_BETTER := 0.5    # a detour that is not safe is still taken if at most this share as dangerous
+
 # Party goals of the campaign AI (docs/modules/ai/DESIGN.md §5.2, stage 2a, ADR-023). Scores are 0..1 products of
 # normalised factors (Dave Mark), times the weight of the goal for the kind of party. Distances are map units, times hours.
 const GOAL_THINK_HOURS := Vector2(0.8, 1.6)  # a party re-evaluates its goal this often (random within the range)
@@ -167,15 +177,26 @@ const GOAL_ASSIST_IN_TIME := Vector2(0.75, 1.25) # hours on the way / hours the 
 # a caravan that an outlaw hunts or that flees calls and runs to own parties the same way.
 const GOAL_FLEE_FRIEND_MIN := 90.0    # an own party closer than this is already at hand (world_skirmish.hour_tick joins at 90)
 const GOAL_FLEE_FRIEND_ODDS := 1.0    # it is a haven when together they are at least this share of the enemy's strength
+# Joint hunts (#316, DESIGN.md §5.7.10): a hunt counts the strength of the parties that hunt the same target (the pack), not of
+# every own party nearby. A lord or vassal that sees an enemy too strong for it alone gathers own parties at its place (goal
+# "gather"); lords and vassals that see the gathering answer it (goal "rally") and ride there; once the gathered are strong
+# enough, all who answered hunt the target at once. A gathering nobody answers, or that waits too long, is given up.
+const GOAL_PACK_RANGE := 260.0         # hunters of the same target this close to it make the pack (the sight)
+const GOAL_GATHER_MAX := 2.5           # enemies up to this many own strengths are worth a gathering
+const GOAL_GATHER_RADIUS := 90.0       # parties this close to the gatherer have gathered (world_skirmish.hour_tick joins at 90)
+const GOAL_GATHER_HOURS := 6.0         # a gathering is given up after this long without the strike
+const GOAL_GATHER_ANSWER_HOURS := 2.0  # ... and after this long when nobody answers it
+const GOAL_GATHER_NEED := Vector2(0.6, 1.0) # target / (gathered × hunt_ratio): help least needed at x (GOAL_ASSIST_NEED_FLOOR), fully at y
+const GOAL_GATHER_ODDS := Vector2(0.6, 1.0) # (gathered + the helper) × hunt_ratio / target: no answer at x, the strike at y
 # Goal weights by kind of party (data, not code). Missing goals weigh 0. hunt_ratio / flee_ratio are strength
 # thresholds relative to own strength, sight / flee_sight the radii. outlaws_only: only bandits and the dead are feared;
 # map_pressure false: only an enemy in sight makes the party flee (caravans would otherwise run from every band around).
 # Stage 3 multiplies these by traits and difficulty.
 const GOAL_PROFILES := {
 	"lord": {"hunt": 1.0, "flee": 1.0, "defend": 0.9, "patrol": 0.45, "raid": 0.5, "rest": 0.5, "escort": 0.7, "assist": 1.0,
-		"hunt_ratio": 0.75, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0},
+		"gather": 0.8, "rally": 0.9, "hunt_ratio": 0.75, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0},
 	"vassal": {"hunt": 1.0, "flee": 1.0, "defend": 0.6, "patrol": 0.45, "escort": 0.7, "follow": 0.45, "rest": 0.4, "assist": 0.9,
-		"hunt_ratio": 0.75, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0},
+		"gather": 0.8, "rally": 0.9, "hunt_ratio": 0.75, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0},
 	"bandit": {"hunt": 1.0, "flee": 1.0, "roam": 0.4,
 		"hunt_ratio": 0.9, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0},
 	"caravan": {"flee": 1.0, "hunt_ratio": 0.75, "flee_ratio": 1.2, "sight": 260.0, "flee_sight": 190.0, "outlaws_only": true,
