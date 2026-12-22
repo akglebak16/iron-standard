@@ -17,8 +17,10 @@ const env = { ...process.env, APPDATA: userData, XDG_DATA_HOME: userData };
 // с запасом примерно втрое от худшего замера: прошедший тест они не замедляют, а ложных падений нет.
 const DEFAULT_TIMEOUT_MS = 90000;
 const timeouts = {
-  // Сравнение native-ядра с эталонным GDScript: худший замер в CI 106 с.
-  'tests/integration/test_native_movement.gd': 300000,
+  // Сравнение native-ядра с эталонным GDScript: худший замер в CI 237 с.
+  'tests/integration/test_native_movement.gd': 720000,
+  // Урон ядра против эталона: обычно 46–89 с, на медленном раннере не уложился в 90 с и сорвал релиз.
+  'tests/integration/test_native_combat.gd': 300000,
   'tests/integration/test_native_contacts.gd': 300000,
   // Стрелы ядра против эталона (#344): три боя каждый тик, локально 57 с при четырёх процессах.
   'tests/integration/test_native_projectiles.gd': 300000,
@@ -26,6 +28,9 @@ const timeouts = {
   'tests/integration/test_native_world.gd': 300000,
   // Four 900-tick battles compare indexed and exhaustive loops: худший замер в CI 112 с.
   'tests/unit/battle/rules/test_spatial_full_battle.gd': 300000,
+  // Арена и слоты сохранений: до 50 с под нагрузкой.
+  'tests/integration/test_ai_arena_smoke.gd': 180000,
+  'tests/integration/test_save_slots.gd': 180000,
   // Multiple world constructions, continuation and recovery from a torn generation: до 80 с.
   'tests/integration/test_save_v2.gd': 240000,
   // Долгие тесты кампании: до 40 с под нагрузкой.
