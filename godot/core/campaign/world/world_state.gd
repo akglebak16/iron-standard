@@ -26,6 +26,7 @@ const PerkEffects = preload("res://core/characters/rules/perk_effects.gd")
 const TroopCatalog = preload("res://core/troops/data/catalog.gd")
 const FactionCatalog = preload("res://core/campaign/data/faction_catalog.gd")
 const ThreatMap = preload("res://core/campaign/world/threat_map.gd")
+const SafeRoute = preload("res://core/campaign/world/safe_route.gd")
 const Config = preload("res://core/campaign/config.gd")
 
 ## Starting troops by culture (CULT in src/05_world.js).
@@ -86,7 +87,9 @@ func dispose() -> void:
 		wars.threat = Callable()
 		wars.doomed = Callable()
 		wars.retake = Callable()
-	if roster != null: roster.on_remove = Callable()
+	if roster != null:
+		roster.on_remove = Callable()
+		roster.route = null
 	if undead != null: undead.dispose()
 	if ai != null: ai.dispose()
 	if clans != null: clans.siege = null
@@ -175,6 +178,8 @@ static func create(seed_value: int, data: EuropeData, player_culture: String, de
 	state.ai.skirmish = state.skirmish
 	state.ai.threat_map = state.threat_map
 	state.ai.enemies = state.threat_enemies
+	# #318: routes laid from now on (not those of populate) go round danger on the threat map of the step
+	state.roster.route = SafeRoute.new(state.map.paths, state.threat_map, state.threat_enemies, state.roster.strength_of)
 	state.rel_watch()
 	return state
 

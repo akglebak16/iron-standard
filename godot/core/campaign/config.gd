@@ -81,6 +81,16 @@ const THREAT_FRONT_MIN := 20.0   # both sides need at least this influence in a 
 const THREAT_FRONT_BALANCE := 0.5 # |a - b| <= share of (a + b): neither side more than 3:1
 const THREAT_HAVEN_COST := 0.25  # strength per map unit of distance to the nearest own settlement
 
+# Safe routes (#318, DESIGN.md §5.7.11): a caravan on its trade route and a lord or vassal riding to rest check the route
+# once, when it is laid, on the threat map, and go round the worst place through one waypoint.
+const ROUTE_AVOID_DANGER := 1.0    # enemies felt on the way at least this many times the party's strength: go round
+const ROUTE_AVOID_STEP := 100.0    # the route is sampled this often (one threat-map cell)
+const ROUTE_AVOID_ENDS := 150.0    # not sampled this close to the start and the end: a detour does not help there
+const ROUTE_AVOID_OFFSETS := [300.0, 450.0, 600.0] # waypoints this far to either side of the worst place (fade radius 300)
+const ROUTE_AVOID_TRIES := 2       # waypoints searched at most per route (two searches of the pathfinder each)
+const ROUTE_AVOID_LONGER := 2.0    # a detour at most this many times as long as the direct route
+const ROUTE_AVOID_BETTER := 0.5    # a detour that is not safe is still taken if at most this share as dangerous
+
 # Party goals of the campaign AI (docs/modules/ai/DESIGN.md §5.2, stage 2a, ADR-023). Scores are 0..1 products of
 # normalised factors (Dave Mark), times the weight of the goal for the kind of party. Distances are map units, times hours.
 const GOAL_THINK_HOURS := Vector2(0.8, 1.6)  # a party re-evaluates its goal this often (random within the range)
