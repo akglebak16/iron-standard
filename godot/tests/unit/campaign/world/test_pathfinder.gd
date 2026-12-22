@@ -14,19 +14,28 @@ func _initialize() -> void:
 	var paths: Pathfinder = map.paths
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	# The median route, not the sum: one pause of a busy CI machine lands in a single route and must not decide the test.
-	var gd_times: Array[int] = []
-	var grid_times: Array[int] = []
+	var gd_us := 0
+	var grid_us := 0
 	var compared := 0
 	for k in 60:
 		var a: Dictionary = map.settles[rng.randi_range(0, map.settles.size() - 1)]
 		var b: Dictionary = map.settles[rng.randi_range(0, map.settles.size() - 1)]
-		var t := Time.get_ticks_usec()
-		var reference = paths.find_path(a.x, a.y, b.x, b.y, true)
-		gd_times.append(Time.get_ticks_usec() - t)
-		t = Time.get_ticks_usec()
-		var route = paths.find_path(a.x, a.y, b.x, b.y)
-		grid_times.append(Time.get_ticks_usec() - t)
+		var reference = null
+		var route = null
+		# The faster of two runs: one pause of a busy CI machine must not decide which search is faster.
+		var gd_best := -1
+		var grid_best := -1
+		for run in 2:
+			var t := Time.get_ticks_usec()
+			reference = paths.find_path(a.x, a.y, b.x, b.y, true)
+			var took := Time.get_ticks_usec() - t
+			gd_best = took if gd_best < 0 else mini(gd_best, took)
+			t = Time.get_ticks_usec()
+			route = paths.find_path(a.x, a.y, b.x, b.y)
+			took = Time.get_ticks_usec() - t
+			grid_best = took if grid_best < 0 else mini(grid_best, took)
+		gd_us += gd_best
+		grid_us += grid_best
 		assert((reference == null) == (route == null), "the grid finds a way exactly when the GDScript search does")
 		if reference == null or reference.size() < 2:
 			continue
@@ -41,11 +50,7 @@ func _initialize() -> void:
 		assert(route.back() == Vector2(b.x, b.y) or not paths.passable_type(paths.terr_at(b.x, b.y)), "a route ends at its target")
 		compared += 1
 	assert(compared >= 40, "enough routes compared")
-	gd_times.sort()
-	grid_times.sort()
-	var gd_us := gd_times[gd_times.size() / 2]
-	var grid_us := grid_times[grid_times.size() / 2]
-	assert(grid_us * 5 < gd_us, "the grid search is much faster (median %d us vs %d us)" % [grid_us, gd_us])
+	assert(grid_us * 5 < gd_us, "the grid search is much faster (%d us vs %d us)" % [grid_us, gd_us])
 	# Into the sea: no way. (nearest_pass always lands on passable ground, so ask the grid with a water cell directly.)
 	var water := Vector2i(-1, -1)
 	for k in Pathfinder.GW * Pathfinder.GH:
@@ -59,7 +64,7 @@ func _initialize() -> void:
 	paths.roads_changed()
 	assert(paths._grid == null)
 	assert(paths.find_path(map.settles[0].x, map.settles[0].y, map.settles[1].x, map.settles[1].y) != null)
-	print("compared %d routes: median GDScript %.2f ms, grid %.2f ms" % [compared, gd_us / 1000.0, grid_us / 1000.0])
+	print("compared %d routes: GDScript %.1f ms, grid %.1f ms" % [compared, gd_us / 1000.0, grid_us / 1000.0])
 	print("Pathfinder tests passed")
 	quit(0)
 
