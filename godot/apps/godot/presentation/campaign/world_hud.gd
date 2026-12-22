@@ -188,5 +188,8 @@ func show_tip(settlement: Dictionary, screen_pos: Vector2, text := "") -> void:
 		text = "%s\n%s · %s" % [settlement.name, kind_name, look.get("gen", "")]
 	_tip_label.text = text
 	_tip.visible = true
+	# The box fits its text (a short tip after a long one shrinks back) and stays whole on screen.
+	_tip.reset_size()
 	var view := _tip.get_viewport().get_visible_rect().size
-	_tip.position = Vector2(minf(screen_pos.x + 18.0, view.x - 270.0), minf(screen_pos.y + 14.0, view.y - 90.0))
+	var box := Vector2(maxf(_tip.size.x, 270.0), maxf(_tip.size.y, 90.0))
+	_tip.position = Vector2(minf(screen_pos.x + 18.0, view.x - box.x), minf(screen_pos.y + 14.0, view.y - box.y))
