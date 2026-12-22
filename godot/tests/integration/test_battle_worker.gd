@@ -17,6 +17,7 @@ func _initialize() -> void:
 	setup.companion_profiles.clear()
 	setup.player_army.assign([{"type": "n1", "n": 20}, {"type": "n2a", "n": 10}, {"type": "n3c", "n": 10}])
 	setup.enemy_army.assign([{"type": "e1", "n": 20}, {"type": "e2a", "n": 10}, {"type": "e3c", "n": 10}])
+	_warm_up(setup, catalog)
 	var reference := Simulation.new(Factory.create(setup, catalog, null, null, null, Contacts.create(), Movement.create(), Columns.create()))
 	var worker := Worker.new(Factory.create(setup, catalog, null, null, null, Contacts.create(), Movement.create(), Columns.create()))
 	var other := Worker.new(Factory.create(setup, catalog, null, null, null, Contacts.create(), Movement.create(), Columns.create()))
@@ -66,3 +67,22 @@ func _initialize() -> void:
 	reference.dispose()
 	print("Battle worker tests passed")
 	quit(0)
+
+## The same battle once on one thread, before three run side by side. Godot 4.7 caches the operator of an untyped expression
+## on its first run and marks the cache ready before the function pointer is written (OPCODE_OPERATOR in gdscript_vm.cpp):
+## another thread on the same line in that moment calls a null pointer, and the engine crashes with signal 11 (#367). In
+## the game no core code runs on two threads at once (ADR-024), here the reference and two workers start cold together.
+func _warm_up(setup, catalog: Catalog) -> void:
+	var battle := Simulation.new(Factory.create(setup, catalog, null, null, null, Contacts.create(), Movement.create(), Columns.create()))
+	battle.submit([{"kind": "order", "order": "charge", "point": Vector2.ZERO, "selection": 3}])
+	for batch in 180:
+		for tick in batch % 4 + 1: battle.step()
+		battle.result()
+		battle.snapshot()
+		battle.take_events()
+		var frame := battle.render_snapshot()
+		for row in frame.render.size(): frame.render.unit_at(row, 0.5)
+		if batch == 10:
+			battle.step()
+			battle.submit([{"kind": "order", "order": "hold", "point": Vector2(1300, 800), "selection": 3}])
+	battle.dispose()
