@@ -212,6 +212,8 @@ const PATHS = {
 	"dominion_heraldic_cavalry_1": "res://apps/godot/visuals/assets/dominion_heraldic_cavalry_1.png",
 	"dominion_heraldic_cavalry_2": "res://apps/godot/visuals/assets/dominion_heraldic_cavalry_2.png",
 	"dominion_heraldic_cavalry_3": "res://apps/godot/visuals/assets/dominion_heraldic_cavalry_3.png",
+	"dominion_heraldic_cavalry_dye": "res://apps/godot/visuals/assets/dominion_heraldic_cavalry_dye.png",
+	"dominion_heraldic_dye": "res://apps/godot/visuals/assets/dominion_heraldic_dye.png",
 	"dominion_heraldic_horses": "res://apps/godot/visuals/assets/dominion_heraldic_horses.png",
 	"emi_heraldic_0": "res://apps/godot/visuals/assets/emi_heraldic_0.png",
 	"emi_heraldic_1": "res://apps/godot/visuals/assets/emi_heraldic_1.png",

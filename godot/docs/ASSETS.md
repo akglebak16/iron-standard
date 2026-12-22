@@ -73,6 +73,8 @@ OpenAI права на результат принадлежат пользов�
 заходит на кольчужный воротник на 3 px ниже переднего края выреза. Геометрия —
 `apps/godot/visuals/dominion_heraldic_cavalry_geometry.gd`. 11-я строка — всадник без коня
 (разрубленный падает отдельно, конь — из `dominion_heraldic_horses.png`).
+Маски перекраски под знамя: `dominion_heraldic_dye.png` и `dominion_heraldic_cavalry_dye.png` (красный — охряное сукно,
+зелёный — угольные поля), считает `python3 godot/tools/battle/dominion_dye_mask.py` из листов Доминиона.
 
 ### Нордмарк (n1 Бонд, n2 Секироносец, n3 Хускарл, n2s Копьеносец, n2a Охотник, n3a Следопыт, n3c Дружинник)
 
