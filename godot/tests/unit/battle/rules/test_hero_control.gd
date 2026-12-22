@@ -35,6 +35,7 @@ func _initialize() -> void:
 	assert(hero.kills == 1)
 	_check_cleave_damage()
 	_check_ranged_shot()
+	_check_bow()
 	print("Hero control tests passed")
 	quit(0)
 
@@ -101,3 +102,53 @@ func _check_ranged_shot() -> void:
 	var missed: Dictionary = miss.projectiles[0]
 	assert(is_equal_approx(missed.duration, 210.0 / Config.SHOT_SPEED + Config.PROJECTILE_START_DELAY))
 	assert(missed.impact.distance_to(Vector2(310, 100)) <= Config.SHOT_BASE_SCATTER * 2.0)
+
+func _archer(battle: BattleState) -> Unit:
+	var hero := Unit.new(0, 0, Vector2(100, 100), 100, 0, 1)
+	hero.hero = true
+	hero.attack_range = 600.0
+	hero.attack_interval = 1.0
+	hero.weapon_kind = Config.HERO_BOW_WEAPON
+	battle.add_unit(hero)
+	return hero
+
+## The bow (#114): holding draws, releasing looses one arrow at the cursor; no pick of a target.
+func _check_bow() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var full := Config.HERO_BOW_DRAW_SHARE
+	var battle := BattleState.new()
+	var hero := _archer(battle)
+	battle.add_unit(Unit.new(1, 1, Vector2(300, 110), 100, 0, 1)) # Beside the line of fire: never aimed at.
+	var hold := {"face": 0.0, "attack": true, "reach": 350.0}
+	HeroControl.step(battle, hero, hold, 0.1, rng)
+	assert(hero.bow_draw == 0.0 and HeroControl.bow_tension(hero) == 0.0)
+	for step in 20: HeroControl.step(battle, hero, hold, 0.1, rng)
+	assert(battle.projectiles.is_empty(), "the string is held as long as the button")
+	assert(HeroControl.bow_tension(hero) == 1.0)
+	HeroControl.step(battle, hero, {"face": 0.0, "reach": 350.0}, 0.1, rng)
+	assert(battle.projectiles.size() == 1 and hero.bow_draw < 0.0)
+	assert(battle.projectiles[0].impact.distance_to(Vector2(450, 100)) <= Config.SHOT_BASE_SCATTER * 2.0, "the arrow lands at the cursor")
+	assert(is_equal_approx(hero.attack_cooldown, 1.0 - full), "the draw counts towards the interval")
+	HeroControl.step(battle, hero, {"face": 0.0}, 0.1, rng)
+	assert(battle.projectiles.size() == 1, "one arrow for one release")
+	HeroControl.step(battle, hero, hold, 0.05, rng)
+	assert(hero.bow_draw < 0.0, "no draw before the bow is ready again")
+	# A short draw does not reach the cursor, the full one stops at the weapon's range.
+	hero.attack_cooldown = 0.0
+	hero.bow_draw = 0.0
+	HeroControl.step(battle, hero, {"face": 0.0, "reach": 5000.0}, 0.01, rng)
+	assert(absf(battle.projectiles[1].impact.x - 100.0 - 600.0 * Config.HERO_BOW_MIN_RANGE_SHARE) <= Config.SHOT_BASE_SCATTER)
+	assert(is_equal_approx(hero.attack_cooldown, 1.0), "a snap shot is no faster")
+	hero.bow_draw = full
+	HeroControl.step(battle, hero, {"face": PI / 2.0, "reach": 5000.0}, 0.01, rng)
+	assert(battle.projectiles[2].impact.distance_to(Vector2(100, 700)) <= Config.SHOT_BASE_SCATTER * 2.0)
+	# Raising the shield or lowering the bow lets the string go without a shot.
+	for cancel in ["block", "lower"]:
+		hero.attack_cooldown = 0.0
+		hero.bow_draw = full
+		HeroControl.step(battle, hero, {"face": 0.0, "attack": true, cancel: true}, 0.01, rng)
+		assert(hero.bow_draw < 0.0 and battle.projectiles.size() == 3, "%s cancels the draw" % cancel)
+	# Crossbows and thrown weapons keep the aimed shot.
+	hero.weapon_kind = Config.PROJECTILE_CROSSBOW_WEAPON
+	assert(not HeroControl.draws_bow(hero))

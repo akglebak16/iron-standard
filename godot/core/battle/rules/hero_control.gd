@@ -8,13 +8,16 @@ const Charge = preload("res://core/battle/rules/charge.gd")
 const Event = preload("res://core/battle/combat_event.gd")
 const TerrainRules = preload("res://core/battle/rules/terrain_rules.gd")
 
-## Input keys: move (Vector2), face (float), sprint, block, attack (bool).
+## Input keys: move (Vector2), face (float), sprint, block, attack (bool); for the bow reach (float, distance to the
+## cursor, below 0 as far as it goes) and lower (bool, let the string go without a shot).
 static func step(battle: State, hero: Unit, input: Dictionary, dt: float, rng: RandomNumberGenerator) -> void:
 	if dt <= 0.0 or hero.dead or hero.gone:
 		return
 	var move: Vector2 = input.get("move", Vector2.ZERO)
 	move = move.limit_length(1.0)
 	hero.facing = float(input.get("face", hero.facing))
+	if bool(input.get("block", false)) or bool(input.get("lower", false)):
+		hero.bow_draw = -1.0
 	hero.blocking = bool(input.get("block", false)) and hero.attack_windup < 0.0
 	var sprinting: bool = bool(input.get("sprint", false)) and move.length() > Config.HERO_SPRINT_MIN_INPUT and hero.stamina > Config.HERO_SPRINT_MIN_STAMINA and not hero.blocking
 	var speed: float = hero.speed
@@ -37,7 +40,9 @@ static func step(battle: State, hero: Unit, input: Dictionary, dt: float, rng: R
 	hero.velocity = hero.velocity.lerp(move * speed, minf(1.0, steering * dt))
 	hero.attack_cooldown -= dt
 	hero.charge_cooldown -= dt
-	if bool(input.get("attack", false)) and hero.attack_cooldown <= 0.0 and hero.attack_windup < 0.0 and not hero.blocking:
+	if draws_bow(hero):
+		_bow(battle, hero, input, dt, rng)
+	elif bool(input.get("attack", false)) and hero.attack_cooldown <= 0.0 and hero.attack_windup < 0.0 and not hero.blocking:
 		hero.attack_cooldown = hero.attack_interval
 		hero.attack_windup = Config.HERO_RANGED_WINDUP if hero.attack_range > 0.0 else Config.HERO_ATTACK_WINDUP
 		hero.swing_timer = 0.0 if hero.attack_range > 0.0 else Config.HERO_SWING_SECONDS
@@ -51,6 +56,35 @@ static func step(battle: State, hero: Unit, input: Dictionary, dt: float, rng: R
 	hero.swing_timer -= dt
 	_charge(battle, hero, rng)
 	hero.position += hero.velocity * dt
+
+## The bow is drawn by hand; crossbows and thrown weapons keep the aimed shot of _shoot.
+static func draws_bow(hero: Unit) -> bool:
+	return hero.attack_range > 0.0 and hero.weapon_kind == Config.HERO_BOW_WEAPON
+
+static func bow_draw_seconds(hero: Unit) -> float:
+	return maxf(0.01, hero.attack_interval * Config.HERO_BOW_DRAW_SHARE)
+
+## 0 for a string just taken, 1 for the full draw.
+static func bow_tension(hero: Unit) -> float:
+	return clampf(hero.bow_draw / bow_draw_seconds(hero), 0.0, 1.0)
+
+## Where an arrow loosed now is aimed, as a distance along the hero's facing.
+static func bow_distance(hero: Unit, reach: float) -> float:
+	var limit := hero.attack_range * lerpf(Config.HERO_BOW_MIN_RANGE_SHARE, 1.0, bow_tension(hero))
+	return limit if reach < 0.0 else clampf(reach, Config.HERO_SHOT_MIN_DISTANCE, limit)
+
+static func _bow(battle: State, hero: Unit, input: Dictionary, dt: float, rng: RandomNumberGenerator) -> void:
+	var held := bool(input.get("attack", false))
+	if hero.bow_draw < 0.0:
+		if held and hero.attack_cooldown <= 0.0 and not hero.blocking and not bool(input.get("lower", false)):
+			hero.bow_draw = 0.0
+		return
+	if held:
+		hero.bow_draw += dt
+		return
+	battle.launch_projectile(Combat.shoot_aim(hero, hero.facing, bow_distance(hero, float(input.get("reach", -1.0))), rng))
+	hero.attack_cooldown = hero.attack_interval - minf(hero.bow_draw, bow_draw_seconds(hero))
+	hero.bow_draw = -1.0
 
 static func _charge(battle: State, hero: Unit, rng: RandomNumberGenerator) -> void:
 	if not hero.mounted or hero.charge_cooldown > 0.0 or TerrainRules.no_charge(battle.terrain_rules, hero.position):

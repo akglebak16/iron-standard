@@ -82,8 +82,12 @@ static func _flight_duration(attacker: Unit, distance: float) -> float:
 	var speed: float = Config.THROW_SPEED if attacker.weapon_kind == Config.PROJECTILE_THROW_WEAPON else Config.SHOT_SPEED
 	return distance / speed + Config.PROJECTILE_START_DELAY
 
+## How far from its aim a shot over `distance` may land, on each axis.
+static func shot_spread(attacker: Unit, distance: float) -> float:
+	return Config.SHOT_BASE_SCATTER + distance * attacker.accuracy
+
 static func _make_projectile(attacker: Unit, aim: Vector2, distance: float, duration: float, rng: RandomNumberGenerator) -> Dictionary:
-	var spread: float = Config.SHOT_BASE_SCATTER + distance * attacker.accuracy
+	var spread := shot_spread(attacker, distance)
 	var impact: Vector2 = aim
 	impact += Vector2((rng.randf() + rng.randf() - 1.0) * spread, (rng.randf() + rng.randf() - 1.0) * spread)
 	return {"side": attacker.side, "source": attacker, "origin": attacker.position - Vector2(0.0, Config.PROJECTILE_START_HEIGHT), "impact": impact, "damage": attacker.damage * (Config.MORALE_WAVER_DAMAGE_MULTIPLIER if attacker.wavering else 1.0), "pierce": attacker.pierce, "damage_type": attacker.damage_type, "throwing": attacker.weapon_kind == Config.PROJECTILE_THROW_WEAPON, "crossbow": attacker.weapon_kind == Config.PROJECTILE_CROSSBOW_WEAPON, "time": 0.0, "duration": duration}

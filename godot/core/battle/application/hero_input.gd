@@ -6,6 +6,8 @@ var sprint := false
 var block := false
 var attack := false
 var swap := false
+var reach := -1.0 # Distance from the hero to the cursor; below 0 as far as the bow goes.
+var lower := false # Let the bowstring go without a shot.
 
 func to_dictionary() -> Dictionary:
-	return {"move": move.limit_length(), "face": face, "sprint": sprint, "block": block, "attack": attack, "swap": swap}
+	return {"move": move.limit_length(), "face": face, "sprint": sprint, "block": block, "attack": attack, "swap": swap, "reach": reach, "lower": lower}

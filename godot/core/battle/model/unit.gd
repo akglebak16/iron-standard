@@ -434,6 +434,7 @@ var blocking: bool:
 		if _motion == null: _detached_blocking = value
 		else: _motion.integer_fields[MotionStore.I.BLOCKING * _motion.capacity + battle_index] = int(value)
 var attack_windup: float = -1.0
+var bow_draw: float = -1.0 # Seconds the hero holds the string of his bow; below 0 the bow is lowered.
 var swing_facing: float = 0.0
 var swing_timer: float = 0.0
 var hero_weapon: Dictionary = {} # Detached equipment data; only the controlled hero reads it.

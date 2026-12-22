@@ -579,6 +579,11 @@ const HERO_SHOT_MIN_DISTANCE := 14.0
 const HERO_SHOT_ANGLE_SCORE := 420.0
 const HERO_SHOT_DISTANCE_SCORE := 0.12
 const HERO_SHOT_MISS_DISTANCE_FRACTION := 0.7
+# The hero's bow (#114): holding the button draws the string, releasing it looses one arrow at the cursor, without a pick of
+# the target. The draw is a share of the weapon's interval and counts towards it, so the pace of fire stays the bow's own.
+const HERO_BOW_WEAPON := "bow"
+const HERO_BOW_DRAW_SHARE := 0.65
+const HERO_BOW_MIN_RANGE_SHARE := 0.35 # Reach of a barely drawn bow; the full draw has the weapon's range.
 const HERO_ATTACK_ARC := 1.0
 const HERO_ATTACK_DISTANCE := 30.0
 const HERO_WEAPON_BASE_REACH := 9.0
