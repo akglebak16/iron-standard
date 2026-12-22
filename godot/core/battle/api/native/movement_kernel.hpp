@@ -8,11 +8,11 @@
 #include <unordered_map>
 namespace iron::battle {
 // Sequential batch, yielding only at observable rule interactions.
-// With a combat kernel (ADR-027, part 6a) melee blows, swings, charges and leaving the field are resolved inside the
-// batch and only a shot (SHOT) still yields; without one the batch yields CHARGE, ATTACK and GONE to GDScript.
+// With a combat kernel (ADR-027, parts 6a and 6b) melee blows, swings, charges, shots and leaving the field are resolved
+// inside the batch and it never yields; without one the batch yields CHARGE, ATTACK and GONE to GDScript.
 class MovementKernel {
 public:
-  enum Reason { DONE, CHARGE, ATTACK, GONE, SHOT };
+  enum Reason { DONE, CHARGE, ATTACK, GONE };
   struct Result {
     int reason, unit, target;
   };
@@ -678,12 +678,12 @@ public:
             bool wind =
                 r(R_AI_WINDUP, row) >= 0 && r(R_AI_WINDUP, row) - dt < 0;
             if (combat) {
-              // CombatStep.advance_unit: a swing starts here; a shot is GDScript's (part 6b), then the swing goes on.
+              // CombatStep.advance_unit: a swing starts or a shot flies here, then the swing goes on.
               stage = 4;
               if (melee)
                 combat->start_swing(row, target);
               else if (shoot)
-                return {SHOT, row, target};
+                combat->shoot(row, target);
             } else {
               if (melee || shoot || wind)
                 return {ATTACK, row, target};

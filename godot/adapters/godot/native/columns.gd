@@ -3,7 +3,7 @@ const MoraleParameters = preload("res://core/battle/api/morale_parameters.gd")
 const CombatParameters = preload("res://core/battle/api/combat_parameters.gd")
 var _kernel: RefCounted
 var _morale: RefCounted # ADR-026: the native morale check and field assessment pass; null leaves both to GDScript.
-var _combat: RefCounted # ADR-027: the native melee damage, block, charge, hurt and kill; null leaves them to GDScript.
+var _combat: RefCounted # ADR-027: the native damage, block, charge, hurt, kill and arrows; null leaves them to GDScript.
 static func create() -> RefCounted:
 	if not ClassDB.class_exists("IronColumnKernel"): return null
 	var port = new()
@@ -13,7 +13,8 @@ static func create() -> RefCounted:
 		if not port._morale.configure(MoraleParameters.values()): port._morale = null
 	if ClassDB.class_exists("IronCombatKernel"):
 		port._combat = ClassDB.instantiate("IronCombatKernel")
-		if not port._combat.configure(CombatParameters.values()): port._combat = null
+		# Part 6b: the arrows live in the same kernel; a library without them leaves all of combat to GDScript.
+		if not port._combat.has_method("resolve") or not port._combat.configure(CombatParameters.values()): port._combat = null
 	return port
 static func _values(columns: RefCounted) -> Array:
 	return [columns.capacity, columns.positions, columns.velocities, columns.real_fields, columns.integer_fields, columns.vector_fields]
@@ -24,6 +25,9 @@ func drop_rows(columns: RefCounted, retired: PackedInt32Array) -> void:
 	# adapter is its only owner and compacts it in place without a copy-on-write copy (#322). A rejection
 	# leaves the packet slots untouched and the columns go back unchanged.
 	var packet := _values(columns)
+	# ADR-027, part 6b: the arrows of the dropped shooters keep where they stood, the others follow their rows.
+	if _combat != null and not _combat.detach_sources(packet, retired):
+		assert(false, "native arrows rejected the retired rows")
 	columns.positions = PackedVector2Array()
 	columns.velocities = PackedVector2Array()
 	columns.real_fields = PackedFloat64Array()
@@ -114,6 +118,19 @@ func combat_charge(columns: RefCounted, groups: PackedFloat64Array, terrain: Dic
 func combat_block(columns: RefCounted, rng: RandomNumberGenerator, call: PackedFloat64Array) -> int:
 	if _combat == null: return -1
 	return _combat.block(_values(columns), rng, call)
+
+func combat_launch(columns: RefCounted, call: PackedFloat64Array) -> bool:
+	return _combat != null and _combat.launch(_values(columns), call)
+
+func combat_resolve(columns: RefCounted, groups: PackedFloat64Array, terrain: Dictionary, gaps: PackedVector2Array, rng: RandomNumberGenerator, call: PackedFloat64Array) -> bool:
+	if _combat == null: return false
+	return not _written(columns, _combat.resolve.bind(groups, terrain, gaps, rng, call), false).is_empty()
+
+func combat_projectile_count() -> int:
+	return _combat.projectile_count() if _combat != null else 0
+
+func combat_projectiles() -> Array:
+	return _combat.projectiles() if _combat != null else []
 
 ## A single call of the combat kernel that writes columns: a synchronous ownership handoff as in morale_check (#298), of
 ## the reals and integers, and with `moving` the positions and velocities too (a charge). Returns the call's result

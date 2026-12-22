@@ -19,8 +19,12 @@ for(const [kind,fields] of Object.entries(groups)) {
 gd+='const MODES = '+JSON.stringify(schema.modes)+'\n';
 // ADR-027: the damage type of a fighter is a number in the columns; a name not in the list is one more kind.
 gd+='const DAMAGE_TYPES = '+JSON.stringify(schema.damage_types)+'\n';
+// ADR-027, part 6b: a shooter's weapon kind as a number, its place in WEAPON_KINDS and 0 for any other name. The names
+// are Config.PROJECTILE_THROW_WEAPON and PROJECTILE_CROSSBOW_WEAPON; test_native_projectiles.gd checks the list.
+gd+='const WEAPON_KINDS = '+JSON.stringify(schema.weapon_kinds)+'\n';
 h+='enum Mode { UNASSIGNED, SLOT, MELEE, SHOOT, SHOOT_SLOT, SKIRMISH, RANK, BRACE, FALLBACK };\n';
-h+='enum DamageType { '+schema.damage_types.map(n=>'DAMAGE_'+(n?n.toUpperCase():'NONE')).join(', ')+', DAMAGE_OTHER };\n}\n';
+h+='enum DamageType { '+schema.damage_types.map(n=>'DAMAGE_'+(n?n.toUpperCase():'NONE')).join(', ')+', DAMAGE_OTHER };\n';
+h+='enum WeaponKind { WEAPON_OTHER, WEAPON_THROW, WEAPON_CROSSBOW };\n}\n';
 gd+=`var capacity := 0
 var real_fields := PackedFloat64Array()
 var integer_fields := PackedInt64Array()

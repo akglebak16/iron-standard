@@ -505,10 +505,7 @@ func _camera_target(focus_sum: Array, focus_count: Array) -> Vector2:
 	return Vector2.INF
 
 func _shot_values() -> Array[Dictionary]:
-	var shots: Array[Dictionary] = []
-	for shot in _state.projectiles:
-		shots.append({"origin": shot.origin, "impact": shot.impact, "progress": clampf(shot.time / shot.duration, 0.0, 1.0), "throwing": shot.throwing, "crossbow": shot.crossbow})
-	return shots
+	return _state.projectile_views()
 
 ## The player's groups for commandDraw: where a holding group was told to stand and where it actually is.
 func _player_group_values() -> Array[Dictionary]:

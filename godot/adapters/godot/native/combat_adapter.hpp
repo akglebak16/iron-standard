@@ -11,8 +11,9 @@
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 namespace godot {
 // ADR-027, part 6a: the native combat kernel (core/battle/api/native/combat_kernel.hpp) of one battle. The movement
-// kernel resolves melee blows and charges with it inside its batch (movement_adapter.cpp); the hero, the siege and the
-// arrows reach the same rules through the single calls below. Packed arrays are read and written only through
+// kernel resolves melee blows, charges and shots with it inside its batch (movement_adapter.cpp); the hero and the siege
+// reach the same rules through the single calls below. Part 6b: the kernel keeps the battle's arrows in flight
+// (launch, resolve, projectiles, detach_sources). Packed arrays are read and written only through
 // ptr()/ptrw() (#263), the written columns after the store handed them over (#298). The records of every call wait
 // here until State takes them (take_records).
 class IronCombatKernel : public RefCounted {
@@ -39,6 +40,12 @@ public:
   Array charge(Array columns, const PackedFloat64Array &groups, const Dictionary &terrain,
                const Ref<RandomNumberGenerator> &rng, const PackedFloat64Array &call);
   int64_t block(const Array &columns, const Ref<RandomNumberGenerator> &rng, const PackedFloat64Array &call);
+  bool launch(const Array &columns, const PackedFloat64Array &call);
+  Array resolve(Array columns, const PackedFloat64Array &groups, const Dictionary &terrain, const PackedVector2Array &gaps,
+                const Ref<RandomNumberGenerator> &rng, const PackedFloat64Array &call);
+  int64_t projectile_count() const { return kernel.projectiles.size(); }
+  Array projectiles() const;
+  bool detach_sources(const Array &columns, const PackedInt32Array &retired);
 
 protected:
   static void _bind_methods();
