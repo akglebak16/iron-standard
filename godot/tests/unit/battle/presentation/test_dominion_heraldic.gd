@@ -98,6 +98,15 @@ func _initialize() -> void:
 	for channel in 4:
 		assert(absf(ui_glove[channel] - battle_glove[channel]) <= 2.0 / 255.0, "banner dye preserves glove materials in both UI and battle")
 	assert(Art.sprite("d2", "player").get_image().get_pixel(76, 48) == Art.sprite("d2", "dom").get_image().get_pixel(76, 48), "dye preserves faces and helmets")
+	# Whole cloths follow the banner, without specks of the drawn colours; brass, leather and a black hood keep theirs.
+	Art.select_player_banner(1)
+	var second := Color(Art.BANNERS[1].c2)
+	var levy := Art.sprite("d1", "player").get_image()
+	for y in range(106, 120):
+		for x in range(51, 58):
+			assert(levy.get_pixel(x, y).v > second.v * 0.7, "the shield field is dyed whole: (%d, %d)" % [x, y])
+	for spot: Array in [["d1", Vector2i(15, 126)], ["d1", Vector2i(100, 149)], ["d2s", Vector2i(85, 94)]]:
+		assert(Art.sprite(spot[0], "player").get_image().get_pixelv(spot[1]).is_equal_approx(Art.sprite(spot[0], "dom").get_image().get_pixelv(spot[1])), "the dye leaves %s" % str(spot))
 	# Hired Nordmark troops follow the banner too: the blue cloth takes its colour.
 	var blue := Art.sprite("n2", "player").get_image().get_data()
 	Art.select_player_banner(0)
