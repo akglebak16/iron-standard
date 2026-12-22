@@ -25,13 +25,21 @@ extends RefCounted
 ## the side that world_skirmish would give it (WorldSkirmish.join_side) — at war with the enemy, at peace with everyone on
 ## that side. A caller of another faction is answered only when it is hunted: a flight without hunters has no enemy to side
 ## against.
+## Since #316 (joint hunts) a hunt counts the strength of the parties that hunt the same target on its side (`pack`, from
+## `chasers`), no longer of every own party nearby (`allies` stays for flight, defence and the player's party, whose battle
+## the neighbours join). A lord or vassal that sees an enemy too strong for it alone, but not for it together with the own
+## parties in sight, gathers them at its place (`gather`); lords and vassals that see the gathering (`musters`, a list of the
+## step) and would take its side answer it (`rally`) and ride there; party_ai.gd strikes once the gathered are strong enough.
 const Config = preload("res://core/campaign/config.gd")
 const ThreatMap = preload("res://core/campaign/world/threat_map.gd")
 const Rules = preload("res://core/campaign/world/party_rules.gd")
 const Skirmish = preload("res://core/campaign/world/world_skirmish.gd")
 
 ## Goals that react to what a party sees; they may interrupt a plan before its hold time is over.
-const REACTIVE := ["hunt", "flee", "assist", "rescue"]
+const REACTIVE := ["hunt", "flee", "assist", "rescue", "gather", "rally"]
+## Goals of a party that helps someone: a gathering does not take it away (#316).
+const HELPING := ["escort", "rescue", "assist"]
+const GATHERING := ["gather", "rally"]
 ## Goals carried out by riding to a settlement or a point and lingering there.
 const PLANS := ["defend", "patrol", "raid", "rest", "escort", "follow", "roam", "guard", "muster", "assault"]
 const PLAYER_ID := -1  # gid of a hunt after the player's party
@@ -42,7 +50,7 @@ var strength: Callable                   # (party) -> float
 var speed: Callable                      # (party) -> float, map units per hour
 var hostile: Callable                    # (party, party) -> bool
 var at_war: Callable                     # (faction, faction) -> bool, for raids on settlements
-var allies: Callable = Callable()        # (party) -> float, friendly strength nearby (skirmish.ally_strength)
+var allies: Callable = Callable()        # (party) -> float, friendly strength nearby (skirmish.ally_strength): flight, defence
 var threat_map: Callable = Callable()    # () -> ThreatMap or null
 var enemies: Callable = Callable()       # (faction) -> Array of hostile factions on the threat map
 var player_target: Callable = Callable() # (party) -> {x, y, strength} when the player may be attacked by it, else {}
@@ -55,6 +63,10 @@ var calls: Callable = Callable()         # () -> calls for help [{id, fac, x, y,
 var call_detail: Callable = Callable()   # (call) -> the call with own, foe, left, or {} when it is none; optional (the
 										 # calls already carry them)
 var caravans: Callable = Callable()      # () -> caravans on the map (party_ai.gd, #315), optional: else read from `parties`
+var chasers: Callable = Callable()       # (target id) -> parties hunting it this step (party_ai.gd, #316), optional
+var musters: Callable = Callable()       # () -> gatherings [{id, fac, x, y, party, tid}] (party_ai.gd, #316), optional
+var muster_detail: Callable = Callable() # (gathering) -> it with target, strength, pledged, left, ratio; {} when it is none
+var answers: Callable = Callable()       # (gatherer id) -> parties riding to its gathering (#316), optional
 var width := 5200.0
 var height := 3400.0
 
@@ -240,7 +252,7 @@ func foreign_risk(p: Dictionary, x: float, y: float, me: float) -> float:
 
 # ---------- candidates ----------
 
-## Own strength with allies nearby, never zero.
+## Own strength with allies nearby, never zero: for flight, defence and the player's party (#316: not for hunts, see pack).
 func own_strength(p: Dictionary) -> float:
 	var me: float = strength.call(p)
 	if allies.is_valid():
@@ -267,6 +279,8 @@ func candidates(p: Dictionary, ctx := {}) -> Array:
 	_flee(p, me, prof, mods, seen, out)
 	_assist(p, prof, mods, out)
 	_rescue(p, prof, mods, out)
+	_gather(p, prof, mods, seen, out)
+	_rally(p, prof, mods, out)
 	_defend(p, me, prof, mods, out)
 	_patrol(p, prof, mods, ctx, out)
 	_raid(p, me, prof, mods, out)
@@ -287,6 +301,10 @@ static func _sort(out: Array) -> void:
 ## Parties in sight: weaker ones as prey, the pressure of stronger ones (1 = an enemy `flee_ratio` times stronger) and the
 ## strength of the strongest of them (`foe`). A lord or vassal also notes the free lords and vassals of its faction in sight
 ## that are not already at hand (`friends`, #313): a flight may run to them; since #315 so does a caravan.
+## Since #316 prey is weaker than `hunt_ratio` of the party's own strength together with its pack (the parties already
+## hunting that target on its side), not with every own party nearby (`me` still weighs the pressure). A party that may
+## gather a hunt also notes the enemies in sight too strong for it alone (`strong`) and the free own lords and vassals in
+## sight that could answer (`mates`).
 func scan(p: Dictionary, me: float, prof: Dictionary, ctx: Dictionary) -> Dictionary:
 	var army := bool(ctx.get("army", false))
 	var sight := Config.GOAL_ARMY_HUNT_RADIUS if army else float(prof.sight)
@@ -301,6 +319,10 @@ func scan(p: Dictionary, me: float, prof: Dictionary, ctx: Dictionary) -> Dictio
 	var foe := 0.0
 	var friends: Array = []
 	var friendly: bool = not army and (Rules.is_noble(p) or p.kind == "caravan")
+	var gathers: bool = not army and float(prof.get("gather", 0.0)) > 0.0
+	var strong: Array = []
+	var mates: Array = []
+	var solo: float = maxf(0.001, float(strength.call(p)))
 	var from := Vector2(p.x, p.y)
 	var look := maxf(sight, flee_sight)
 	var px: float = p.x
@@ -317,31 +339,57 @@ func scan(p: Dictionary, me: float, prof: Dictionary, ctx: Dictionary) -> Dictio
 		if not hostile.call(p, o):
 			if friendly and o.fac == p.fac and d >= Config.GOAL_FLEE_FRIEND_MIN and (o.kind == "lord" or o.kind == "vassal") and not o.get("fight"):
 				friends.append(o)
+			if gathers and o.fac == p.fac and d <= sight and Rules.is_noble(o) and not o.get("fight") and not o.get("army", false) and not busy(o) and not String(o.get("goal", "")) in GATHERING:
+				mates.append(o)  # those already gathering or answering a gathering are counted there (answers)
 			continue
 		var so: float = strength.call(o)
-		if so < me * hunt_ratio:
+		var hunt_me := solo
+		if so >= solo * hunt_ratio and chasers.is_valid():
+			hunt_me += pack(p, o)
+		if so < hunt_me * hunt_ratio:
 			if d <= sight and (leash <= 0.0 or fief.is_empty() or Vector2(o.x - fief.x, o.y - fief.y).length() <= leash):
-				prey.append({"party": o, "d": d, "strength": so})
+				prey.append({"party": o, "d": d, "strength": so, "me": hunt_me, "alone": so < solo * hunt_ratio})
 		elif so > me * flee_ratio and d < flee_sight and not army:
 			var k := so / (me * flee_ratio)
 			if k > pressure:
 				pressure = k
 				foe = so
 				from = Vector2(o.x, o.y)
+		elif gathers and d <= sight and so <= solo * Config.GOAL_GATHER_MAX:
+			strong.append({"party": o, "d": d, "strength": so})
 	if player_target.is_valid():
 		var pl: Dictionary = player_target.call(p)
 		if pl.has("x"):
 			var d := Vector2(pl.x - p.x, pl.y - p.y).length()
 			var sp := float(pl.strength)
 			if d < minf(Config.GOAL_PLAYER_SIGHT, sight) and sp < me * Config.GOAL_PLAYER_HUNT_RATIO:
-				prey.append({"party": {"id": PLAYER_ID, "kind": "player", "x": pl.x, "y": pl.y}, "d": d, "strength": sp, "ratio": Config.GOAL_PLAYER_HUNT_RATIO})
+				prey.append({"party": {"id": PLAYER_ID, "kind": "player", "x": pl.x, "y": pl.y}, "d": d, "strength": sp, "ratio": Config.GOAL_PLAYER_HUNT_RATIO,
+					"me": me, "alone": true})
 			elif not army and sp > me * Config.GOAL_PLAYER_FLEE_RATIO and d < Config.GOAL_PLAYER_FLEE_SIGHT:
 				var k := sp / (me * Config.GOAL_PLAYER_FLEE_RATIO)
 				if k > pressure:
 					pressure = k
 					foe = sp
 					from = Vector2(pl.x, pl.y)
-	return {"prey": prey, "pressure": pressure, "foe": foe, "friends": friends, "from": from, "sight": sight}
+	return {"prey": prey, "pressure": pressure, "foe": foe, "friends": friends, "from": from, "sight": sight, "strong": strong,
+		"mates": mates, "solo": solo}
+
+## Strength of the pack of p on the hunt after `o` (#316): the parties hunting o this step that would stand on p's side
+## against it (WorldSkirmish.join_side: hostile to o, not to p), within GOAL_PACK_RANGE of o; p itself not counted.
+func pack(p: Dictionary, o: Dictionary) -> float:
+	if not chasers.is_valid():
+		return 0.0
+	var s := 0.0
+	for h in chasers.call(o.id):
+		if is_same(h, p) or absf(h.x - o.x) > Config.GOAL_PACK_RANGE or absf(h.y - o.y) > Config.GOAL_PACK_RANGE:
+			continue
+		if Vector2(h.x - o.x, h.y - o.y).length() <= Config.GOAL_PACK_RANGE and Skirmish.join_side(h, [[p], [o]], hostile) == 0:
+			s += float(strength.call(h))
+	return s
+
+## Whether p is helping someone (escort, an answer to a call, help in battle) right now: a gathering does not take it away.
+static func busy(p: Dictionary) -> bool:
+	return String(p.get("goal", "")) in HELPING and goal_active(p)
 
 func _hunt(p: Dictionary, me: float, prof: Dictionary, mods: Dictionary, ctx: Dictionary, seen: Dictionary, out: Array) -> void:
 	var w := weight(prof, mods, "hunt")
@@ -352,7 +400,8 @@ func _hunt(p: Dictionary, me: float, prof: Dictionary, mods: Dictionary, ctx: Di
 	for e in seen.prey:
 		var o: Dictionary = e.party
 		var ratio_limit := float(e.get("ratio", prof.hunt_ratio))
-		var adv := ramp(float(e.strength) / me, 0.0, ratio_limit, 1.0, Config.GOAL_HUNT_EDGE_FLOOR)
+		var hunt_me := float(e.get("me", me))  # #316: own strength with the pack, not with every own party nearby
+		var adv := ramp(float(e.strength) / hunt_me, 0.0, ratio_limit, 1.0, Config.GOAL_HUNT_EDGE_FLOOR)
 		var worth := float(Config.GOAL_PREY_WORTH.get(String(o.kind), Config.GOAL_PREY_WORTH_OTHER))
 		var catch := 1.0
 		if o.has("troops"):
@@ -361,10 +410,101 @@ func _hunt(p: Dictionary, me: float, prof: Dictionary, mods: Dictionary, ctx: Di
 				catch = clamp01(1.0 - Config.GOAL_FASTER_PENALTY * (vo - vm) / vm)
 				if chasing and p.get("gid") == o.id and float(p.get("ga", 0.0)) > Config.GOAL_FASTER_CHASE_HOURS:
 					catch = 0.0
-		var risk := risk_factor(risk_at(p, o.x, o.y, me, float(e.strength)), mods)
-		var s := w * combine6(adv, worth, distance_factor(float(e.d), float(seen.sight)), catch, crowd_factor("hunt", o.id, p), risk)
+		var risk := risk_factor(risk_at(p, o.x, o.y, hunt_me, float(e.strength)), mods)
+		var crowd := crowd_factor("hunt", o.id, p) if bool(e.get("alone", true)) else 1.0  # a pack it is needed in is no crowd
+		var s := w * combine6(adv, worth, distance_factor(float(e.d), float(seen.sight)), catch, crowd, risk)
 		if s > 0.0:
 			out.append({"goal": "hunt", "gid": o.id, "x": o.x, "y": o.y, "score": s})
+
+## A joint hunt (#316, DESIGN.md §5.7.10): an enemy in sight too strong for the party alone (`seen.strong`), but not for it
+## together with the free own lords and vassals in sight that can ride to it while the gathering lasts (in time, as an answer
+## is: GOAL_ASSIST_IN_TIME.x of GOAL_GATHER_HOURS) and those already riding to its gathering. The party gathers them at
+## its place; the factors of a hunt in that joint strength: advantage, worth, distance, catch-up and risk at the target.
+## No gathering of its own on a target that another party of its faction gathers for (it answers that one, `rally`), and its
+## own gathering ends when nobody answered within GOAL_GATHER_ANSWER_HOURS or there was no strike within GOAL_GATHER_HOURS.
+func _gather(p: Dictionary, prof: Dictionary, mods: Dictionary, seen: Dictionary, out: Array) -> void:
+	var w := weight(prof, mods, "gather")
+	var strong: Array = seen.get("strong", [])
+	if w <= 0.0 or strong.is_empty() or busy(p):
+		return
+	var solo := float(seen.solo)
+	var pledged := 0.0
+	if answers.is_valid():
+		for h in answers.call(p.id):
+			pledged += float(strength.call(h))
+	var vm: float = maxf(0.001, speed.call(p))
+	var mates := solo + pledged
+	var ride := Config.GOAL_GATHER_HOURS * Config.GOAL_ASSIST_IN_TIME.x  # a mate that cannot be here in time is no help
+	for o in seen.mates:
+		if Vector2(o.x - p.x, o.y - p.y).length() <= ride * maxf(0.001, float(speed.call(o))):
+			mates += float(strength.call(o))
+	var ratio := float(prof.hunt_ratio)
+	var mine := String(p.get("goal", "")) == "gather"
+	for e in strong:
+		var o: Dictionary = e.party
+		var so := float(e.strength)
+		if so >= mates * ratio:
+			continue
+		if mine and p.get("gid") == o.id:
+			var age := float(p.get("ga", 0.0))
+			if age > Config.GOAL_GATHER_HOURS or (age > Config.GOAL_GATHER_ANSWER_HOURS and pledged <= 0.0):
+				continue
+		elif crowd_factor("gather", o.id, p) < 1.0:
+			continue
+		var adv := ramp(so / mates, 0.0, ratio, 1.0, Config.GOAL_HUNT_EDGE_FLOOR)
+		var worth := float(Config.GOAL_PREY_WORTH.get(String(o.kind), Config.GOAL_PREY_WORTH_OTHER))
+		var catch := 1.0
+		var vo: float = speed.call(o)
+		if vo > vm:
+			catch = clamp01(1.0 - Config.GOAL_FASTER_PENALTY * (vo - vm) / vm)
+		var risk := risk_factor(risk_at(p, o.x, o.y, mates, so), mods)
+		var s := w * combine5(adv, worth, distance_factor(float(e.d), float(seen.sight)), catch, risk)
+		if s > 0.0:
+			out.append({"goal": "gather", "gid": o.id, "x": p.x, "y": p.y, "score": s})
+
+## An answer to a gathering (#316): a lord or vassal that sees it (within GOAL_ASSIST_RANGE) and would take its side against
+## the target (WorldSkirmish.join_side) rides to the gatherer. Factors: how much the gathering still lacks (target against the
+## gathered and pledged strength), whether the party makes the strike possible (GOAL_GATHER_ODDS: hopeless — no goal),
+## whether it gets there before the gathering is given up (`left`, the ramp of GOAL_ASSIST_IN_TIME), and the worth of the
+## target. A party helping someone else (busy) does not answer.
+func _rally(p: Dictionary, prof: Dictionary, mods: Dictionary, out: Array) -> void:
+	var w := weight(prof, mods, "rally")
+	if w <= 0.0 or not musters.is_valid() or busy(p):
+		return
+	var list: Array = musters.call()
+	if list.is_empty():
+		return
+	var reach := Config.GOAL_ASSIST_RANGE
+	var me := -1.0  # own strength and speed only once a gathering is in reach
+	var vm := 0.0
+	for m in list:
+		if m.id == p.id or absf(m.x - p.x) > reach or absf(m.y - p.y) > reach:
+			continue
+		var d := Vector2(m.x - p.x, m.y - p.y).length()
+		if d > reach:
+			continue
+		var info: Dictionary = muster_detail.call(m) if muster_detail.is_valid() else m
+		if info.is_empty() or is_same(info.target, p) or Skirmish.join_side(p, [[m.party], [info.target]], hostile) != 0:
+			continue
+		if me < 0.0:
+			me = strength.call(p)
+			vm = maxf(0.001, speed.call(p))
+		var pledged := float(info.pledged)
+		if String(p.get("goal", "")) == "rally" and p.get("gid") == m.id:
+			pledged -= me  # it is counted among those who answered
+		var target := maxf(0.001, float(info.strength))
+		var ratio := float(info.ratio)
+		var need := ramp(target / maxf(0.001, pledged * ratio), Config.GOAL_GATHER_NEED.x, Config.GOAL_GATHER_NEED.y, Config.GOAL_ASSIST_NEED_FLOOR, 1.0)
+		var odds := ramp((pledged + me) * ratio / target, Config.GOAL_GATHER_ODDS.x, Config.GOAL_GATHER_ODDS.y)
+		if odds <= 0.0:
+			continue
+		var in_time := ramp(d / vm / maxf(0.5, float(info.left)), Config.GOAL_ASSIST_IN_TIME.x, Config.GOAL_ASSIST_IN_TIME.y, 1.0, 0.0)
+		if in_time <= 0.0:
+			continue
+		var worth := float(Config.GOAL_PREY_WORTH.get(String(info.target.kind), Config.GOAL_PREY_WORTH_OTHER))
+		var s := w * combine4(need, odds, in_time, worth)
+		if s > 0.0:
+			out.append({"goal": "rally", "gid": m.id, "x": m.x, "y": m.y, "score": s})
 
 ## Fleeing scores by the pressure of stronger enemies in sight and on the threat map. A flight already under way
 ## keeps a residual score until its hold time is over, so a party does not turn back at the edge of sight.

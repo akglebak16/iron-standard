@@ -1,0 +1,4552 @@
+{
+  "auto": {
+    "companions": {
+      "aigerim": {
+        "1": {
+          "per_100_gold": 1.83,
+          "per_wage": 1.19,
+          "strength": 11.88
+        },
+        "10": {
+          "per_100_gold": 3.32,
+          "per_wage": 2.16,
+          "strength": 21.6
+        },
+        "5": {
+          "per_100_gold": 2.49,
+          "per_wage": 1.62,
+          "strength": 16.2
+        }
+      },
+      "anselm": {
+        "1": {
+          "per_100_gold": 1.96,
+          "per_wage": 1.26,
+          "strength": 8.8
+        },
+        "10": {
+          "per_100_gold": 3.56,
+          "per_wage": 2.29,
+          "strength": 16.0
+        },
+        "5": {
+          "per_100_gold": 2.67,
+          "per_wage": 1.71,
+          "strength": 12.0
+        }
+      },
+      "cassia": {
+        "1": {
+          "per_100_gold": 1.76,
+          "per_wage": 1.26,
+          "strength": 8.8
+        },
+        "10": {
+          "per_100_gold": 3.2,
+          "per_wage": 2.29,
+          "strength": 16.0
+        },
+        "5": {
+          "per_100_gold": 2.4,
+          "per_wage": 1.71,
+          "strength": 12.0
+        }
+      },
+      "geoffroi": {
+        "1": {
+          "per_100_gold": 0.85,
+          "per_wage": 0.74,
+          "strength": 11.88
+        },
+        "10": {
+          "per_100_gold": 1.54,
+          "per_wage": 1.35,
+          "strength": 21.6
+        },
+        "5": {
+          "per_100_gold": 1.16,
+          "per_wage": 1.01,
+          "strength": 16.2
+        }
+      },
+      "glebio": {
+        "1": {
+          "per_100_gold": -1.0,
+          "per_wage": -1.0,
+          "strength": 8.8
+        },
+        "10": {
+          "per_100_gold": -1.0,
+          "per_wage": -1.0,
+          "strength": 16.0
+        },
+        "5": {
+          "per_100_gold": -1.0,
+          "per_wage": -1.0,
+          "strength": 12.0
+        }
+      },
+      "halvdan": {
+        "1": {
+          "per_100_gold": 1.1,
+          "per_wage": 0.98,
+          "strength": 8.8
+        },
+        "10": {
+          "per_100_gold": 2.0,
+          "per_wage": 1.78,
+          "strength": 16.0
+        },
+        "5": {
+          "per_100_gold": 1.5,
+          "per_wage": 1.33,
+          "strength": 12.0
+        }
+      },
+      "idris": {
+        "1": {
+          "per_100_gold": 0.88,
+          "per_wage": 0.68,
+          "strength": 8.8
+        },
+        "10": {
+          "per_100_gold": 1.6,
+          "per_wage": 1.23,
+          "strength": 16.0
+        },
+        "5": {
+          "per_100_gold": 1.2,
+          "per_wage": 0.92,
+          "strength": 12.0
+        }
+      },
+      "ingrid": {
+        "1": {
+          "per_100_gold": 2.51,
+          "per_wage": 1.47,
+          "strength": 8.8
+        },
+        "10": {
+          "per_100_gold": 4.57,
+          "per_wage": 2.67,
+          "strength": 16.0
+        },
+        "5": {
+          "per_100_gold": 3.43,
+          "per_wage": 2.0,
+          "strength": 12.0
+        }
+      },
+      "marcell": {
+        "1": {
+          "per_100_gold": 1.17,
+          "per_wage": 0.88,
+          "strength": 8.8
+        },
+        "10": {
+          "per_100_gold": 2.13,
+          "per_wage": 1.6,
+          "strength": 16.0
+        },
+        "5": {
+          "per_100_gold": 1.6,
+          "per_wage": 1.2,
+          "strength": 12.0
+        }
+      },
+      "tului": {
+        "1": {
+          "per_100_gold": 1.49,
+          "per_wage": 1.08,
+          "strength": 11.88
+        },
+        "10": {
+          "per_100_gold": 2.7,
+          "per_wage": 1.96,
+          "strength": 21.6
+        },
+        "5": {
+          "per_100_gold": 2.03,
+          "per_wage": 1.47,
+          "strength": 16.2
+        }
+      },
+      "vikenty": {
+        "1": {
+          "per_100_gold": 1.35,
+          "per_wage": 0.98,
+          "strength": 8.8
+        },
+        "10": {
+          "per_100_gold": 2.46,
+          "per_wage": 1.78,
+          "strength": 16.0
+        },
+        "5": {
+          "per_100_gold": 1.85,
+          "per_wage": 1.33,
+          "strength": 12.0
+        }
+      },
+      "zahariy": {
+        "1": {
+          "per_100_gold": 3.86,
+          "per_wage": 2.2,
+          "strength": 8.8
+        },
+        "10": {
+          "per_100_gold": 7.02,
+          "per_wage": 4.0,
+          "strength": 16.0
+        },
+        "5": {
+          "per_100_gold": 5.26,
+          "per_wage": 3.0,
+          "strength": 12.0
+        }
+      },
+      "zeynab": {
+        "1": {
+          "per_100_gold": 1.76,
+          "per_wage": 1.1,
+          "strength": 8.8
+        },
+        "10": {
+          "per_100_gold": 3.2,
+          "per_wage": 2.0,
+          "strength": 16.0
+        },
+        "5": {
+          "per_100_gold": 2.4,
+          "per_wage": 1.5,
+          "strength": 12.0
+        }
+      }
+    },
+    "outcomes": {
+      "loss": {
+        "lost": 0.475,
+        "lowest": 0.4
+      },
+      "losses_to_unfit": 2.02,
+      "win": {
+        "lost": 0.203,
+        "lowest": 0.65
+      }
+    },
+    "stages": {
+      "late": {
+        "army": 201.0,
+        "enemy": 201.0,
+        "hero": 10.0,
+        "hero_hp": 0.602,
+        "hero_share": 0.047,
+        "win": 0.602,
+        "win_without_hero": 0.524
+      },
+      "mid": {
+        "army": 80.4,
+        "enemy": 83.6,
+        "hero": 10.0,
+        "hero_hp": 0.618,
+        "hero_share": 0.111,
+        "win": 0.657,
+        "win_without_hero": 0.413
+      },
+      "start": {
+        "army": 21.2,
+        "enemy": 17.6,
+        "hero": 10.0,
+        "hero_hp": 0.801,
+        "hero_share": 0.321,
+        "win": 1.0,
+        "win_without_hero": 0.844
+      }
+    }
+  },
+  "companions": {
+    "baseline": {
+      "mid": {
+        "down": 0.0,
+        "enemy_losses": 0.81,
+        "hp": 0.929,
+        "kills": 12.63,
+        "losses": 0.333,
+        "runs": 8,
+        "seconds": 33.3,
+        "win": 1.0,
+        "xp": 402.5
+      },
+      "start": {
+        "down": 0.0,
+        "enemy_losses": 0.8,
+        "hp": 0.977,
+        "kills": 3.88,
+        "losses": 0.125,
+        "runs": 8,
+        "seconds": 25.6,
+        "win": 1.0,
+        "xp": 100.0
+      }
+    },
+    "cards": {
+      "aigerim": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 20.0,
+            "attrs": [
+              5,
+              4,
+              5,
+              2,
+              2
+            ],
+            "auto_strength": 11.88,
+            "block": 0.42,
+            "damage": 39.5,
+            "dps": 104.7,
+            "hp": 164.0,
+            "interval": 0.38,
+            "mounted": true,
+            "ranged": false,
+            "skills": {
+              "loot": 0.08
+            },
+            "speed": 160.0,
+            "weapon": "sabre"
+          },
+          "10": {
+            "armor": 20.0,
+            "attrs": [
+              8,
+              7,
+              8,
+              2,
+              2
+            ],
+            "auto_strength": 21.6,
+            "block": 0.42,
+            "damage": 47.0,
+            "dps": 159.6,
+            "hp": 208.0,
+            "interval": 0.29,
+            "mounted": true,
+            "ranged": false,
+            "skills": {
+              "loot": 0.22
+            },
+            "speed": 160.0,
+            "weapon": "sabre"
+          },
+          "5": {
+            "armor": 20.0,
+            "attrs": [
+              6,
+              5,
+              7,
+              2,
+              2
+            ],
+            "auto_strength": 16.2,
+            "block": 0.42,
+            "damage": 42.0,
+            "dps": 130.4,
+            "hp": 179.0,
+            "interval": 0.32,
+            "mounted": true,
+            "ranged": false,
+            "skills": {
+              "loot": 0.15
+            },
+            "speed": 160.0,
+            "weapon": "sabre"
+          }
+        },
+        "name": "Айгерим",
+        "perks": [
+          "tough"
+        ],
+        "price": 650,
+        "role": "Лёгкая всадница",
+        "skills": {
+          "loot": [
+            0.08,
+            0.15,
+            0.22
+          ]
+        },
+        "wage": 10
+      },
+      "anselm": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 20.0,
+            "attrs": [
+              2,
+              3,
+              1,
+              4,
+              2
+            ],
+            "auto_strength": 8.8,
+            "block": 0.5,
+            "damage": 36.0,
+            "dps": 61.7,
+            "hp": 142.0,
+            "interval": 0.58,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "heal": 0.25,
+              "surv": 0.08
+            },
+            "speed": 89.0,
+            "weapon": "mace"
+          },
+          "10": {
+            "armor": 20.0,
+            "attrs": [
+              5,
+              6,
+              1,
+              7,
+              2
+            ],
+            "auto_strength": 16.0,
+            "block": 0.5,
+            "damage": 43.5,
+            "dps": 74.6,
+            "hp": 184.0,
+            "interval": 0.58,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "heal": 0.8,
+              "surv": 0.22
+            },
+            "speed": 89.0,
+            "weapon": "mace"
+          },
+          "5": {
+            "armor": 20.0,
+            "attrs": [
+              3,
+              4,
+              1,
+              6,
+              2
+            ],
+            "auto_strength": 12.0,
+            "block": 0.5,
+            "damage": 38.5,
+            "dps": 66.0,
+            "hp": 156.0,
+            "interval": 0.58,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "heal": 0.5,
+              "surv": 0.15
+            },
+            "speed": 89.0,
+            "weapon": "mace"
+          }
+        },
+        "name": "Брат Ансельм",
+        "perks": [],
+        "price": 450,
+        "role": "Лекарь",
+        "skills": {
+          "heal": [
+            0.25,
+            0.5,
+            0.8
+          ],
+          "surv": [
+            0.08,
+            0.15,
+            0.22
+          ]
+        },
+        "wage": 7
+      },
+      "cassia": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 20.0,
+            "attrs": [
+              2,
+              3,
+              4,
+              4,
+              2
+            ],
+            "auto_strength": 8.8,
+            "block": 0.0,
+            "damage": 30.0,
+            "dps": 16.7,
+            "hp": 142.0,
+            "interval": 1.8,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "buy": 0.03,
+              "wage": 0.06
+            },
+            "speed": 98.0,
+            "weapon": "xbow_light"
+          },
+          "10": {
+            "armor": 20.0,
+            "attrs": [
+              2,
+              6,
+              7,
+              7,
+              2
+            ],
+            "auto_strength": 16.0,
+            "block": 0.0,
+            "damage": 30.0,
+            "dps": 18.2,
+            "hp": 184.0,
+            "interval": 1.65,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "buy": 0.08,
+              "wage": 0.15
+            },
+            "speed": 107.0,
+            "weapon": "xbow_light"
+          },
+          "5": {
+            "armor": 20.0,
+            "attrs": [
+              2,
+              4,
+              5,
+              6,
+              2
+            ],
+            "auto_strength": 12.0,
+            "block": 0.0,
+            "damage": 30.0,
+            "dps": 17.1,
+            "hp": 156.0,
+            "interval": 1.75,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "buy": 0.05,
+              "wage": 0.1
+            },
+            "speed": 101.0,
+            "weapon": "xbow_light"
+          }
+        },
+        "name": "Кассия Вента",
+        "perks": [
+          "eagle"
+        ],
+        "price": 500,
+        "role": "Арбалетчица",
+        "skills": {
+          "buy": [
+            0.03,
+            0.05,
+            0.08
+          ],
+          "wage": [
+            0.06,
+            0.1,
+            0.15
+          ]
+        },
+        "wage": 7
+      },
+      "geoffroi": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 55.0,
+            "attrs": [
+              6,
+              6,
+              3,
+              1,
+              3
+            ],
+            "auto_strength": 11.88,
+            "block": 0.84,
+            "damage": 43.0,
+            "dps": 91.5,
+            "hp": 193.0,
+            "interval": 0.47,
+            "mounted": true,
+            "ranged": false,
+            "skills": {
+              "size": 4.0
+            },
+            "speed": 150.0,
+            "weapon": "sword_knight"
+          },
+          "10": {
+            "armor": 55.0,
+            "attrs": [
+              9,
+              9,
+              3,
+              1,
+              6
+            ],
+            "auto_strength": 21.6,
+            "block": 0.84,
+            "damage": 50.5,
+            "dps": 107.4,
+            "hp": 237.0,
+            "interval": 0.47,
+            "mounted": true,
+            "ranged": false,
+            "skills": {
+              "size": 12.0
+            },
+            "speed": 150.0,
+            "weapon": "sword_knight"
+          },
+          "5": {
+            "armor": 55.0,
+            "attrs": [
+              8,
+              7,
+              3,
+              1,
+              4
+            ],
+            "auto_strength": 16.2,
+            "block": 0.84,
+            "damage": 48.0,
+            "dps": 102.1,
+            "hp": 208.0,
+            "interval": 0.47,
+            "mounted": true,
+            "ranged": false,
+            "skills": {
+              "size": 8.0
+            },
+            "speed": 150.0,
+            "weapon": "sword_knight"
+          }
+        },
+        "name": "Жоффруа де Бо",
+        "perks": [
+          "tough"
+        ],
+        "price": 1400,
+        "role": "Рыцарь",
+        "skills": {
+          "size": [
+            4.0,
+            8.0,
+            12.0
+          ]
+        },
+        "wage": 16
+      },
+      "glebio": {
+        "fixed": "Мядель",
+        "levels": {
+          "1": {
+            "armor": 67.0,
+            "attrs": [
+              6,
+              5,
+              3,
+              1,
+              2
+            ],
+            "auto_strength": 8.8,
+            "block": 0.32,
+            "damage": 89.6,
+            "dps": 131.5,
+            "hp": 179.0,
+            "interval": 0.68,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "loot": 0.1
+            },
+            "speed": 95.0,
+            "weapon": "tw_claymore"
+          },
+          "10": {
+            "armor": 67.0,
+            "attrs": [
+              12,
+              8,
+              3,
+              1,
+              2
+            ],
+            "auto_strength": 16.0,
+            "block": 0.32,
+            "damage": 105.8,
+            "dps": 155.3,
+            "hp": 223.0,
+            "interval": 0.68,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "loot": 0.25
+            },
+            "speed": 95.0,
+            "weapon": "tw_claymore"
+          },
+          "5": {
+            "armor": 67.0,
+            "attrs": [
+              9,
+              6,
+              3,
+              1,
+              2
+            ],
+            "auto_strength": 12.0,
+            "block": 0.32,
+            "damage": 97.7,
+            "dps": 143.4,
+            "hp": 193.0,
+            "interval": 0.68,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "loot": 0.18
+            },
+            "speed": 95.0,
+            "weapon": "tw_claymore"
+          }
+        },
+        "name": "Глебио Кемейшалес",
+        "perks": [
+          "grip",
+          "grip",
+          "tough"
+        ],
+        "price": 0,
+        "role": "Шляхтич с двуручником",
+        "skills": {
+          "loot": [
+            0.1,
+            0.18,
+            0.25
+          ]
+        },
+        "wage": 0
+      },
+      "halvdan": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 42.0,
+            "attrs": [
+              4,
+              4,
+              1,
+              1,
+              1
+            ],
+            "auto_strength": 8.8,
+            "block": 0.32,
+            "damage": 74.9,
+            "dps": 94.2,
+            "hp": 156.0,
+            "interval": 0.8,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "cargo": 0.12
+            },
+            "speed": 89.0,
+            "weapon": "tw_axe"
+          },
+          "10": {
+            "armor": 42.0,
+            "attrs": [
+              10,
+              7,
+              1,
+              1,
+              1
+            ],
+            "auto_strength": 16.0,
+            "block": 0.32,
+            "damage": 90.5,
+            "dps": 113.8,
+            "hp": 198.0,
+            "interval": 0.8,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "cargo": 0.35
+            },
+            "speed": 89.0,
+            "weapon": "tw_axe"
+          },
+          "5": {
+            "armor": 42.0,
+            "attrs": [
+              7,
+              5,
+              1,
+              1,
+              1
+            ],
+            "auto_strength": 12.0,
+            "block": 0.32,
+            "damage": 82.7,
+            "dps": 104.0,
+            "hp": 170.0,
+            "interval": 0.8,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "cargo": 0.22
+            },
+            "speed": 89.0,
+            "weapon": "tw_axe"
+          }
+        },
+        "name": "Хальвдан Секира",
+        "perks": [
+          "grip"
+        ],
+        "price": 800,
+        "role": "Тяжёлый пехотинец",
+        "skills": {
+          "cargo": [
+            0.12,
+            0.22,
+            0.35
+          ]
+        },
+        "wage": 9
+      },
+      "idris": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 48.0,
+            "attrs": [
+              4,
+              3,
+              3,
+              1,
+              1
+            ],
+            "auto_strength": 8.8,
+            "block": 0.68,
+            "damage": 49.9,
+            "dps": 106.2,
+            "hp": 142.0,
+            "interval": 0.47,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "xp": 0.05
+            },
+            "speed": 95.0,
+            "weapon": "sword_master"
+          },
+          "10": {
+            "armor": 48.0,
+            "attrs": [
+              7,
+              6,
+              6,
+              1,
+              1
+            ],
+            "auto_strength": 16.0,
+            "block": 0.68,
+            "damage": 57.7,
+            "dps": 151.9,
+            "hp": 184.0,
+            "interval": 0.38,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "xp": 0.15
+            },
+            "speed": 104.0,
+            "weapon": "sword_master"
+          },
+          "5": {
+            "armor": 48.0,
+            "attrs": [
+              6,
+              4,
+              4,
+              1,
+              1
+            ],
+            "auto_strength": 12.0,
+            "block": 0.68,
+            "damage": 55.1,
+            "dps": 125.3,
+            "hp": 156.0,
+            "interval": 0.44,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "xp": 0.1
+            },
+            "speed": 98.0,
+            "weapon": "sword_master"
+          }
+        },
+        "name": "Идрис Песчаный",
+        "perks": [
+          "master"
+        ],
+        "price": 1000,
+        "role": "Мечник",
+        "skills": {
+          "xp": [
+            0.05,
+            0.1,
+            0.15
+          ]
+        },
+        "wage": 13
+      },
+      "ingrid": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 20.0,
+            "attrs": [
+              3,
+              3,
+              5,
+              2,
+              1
+            ],
+            "auto_strength": 8.8,
+            "block": 0.0,
+            "damage": 20.6,
+            "dps": 26.2,
+            "hp": 149.0,
+            "interval": 0.79,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "map": 0.05
+            },
+            "speed": 101.0,
+            "weapon": "bow_hunt"
+          },
+          "10": {
+            "armor": 20.0,
+            "attrs": [
+              6,
+              6,
+              8,
+              2,
+              1
+            ],
+            "auto_strength": 16.0,
+            "block": 0.0,
+            "damage": 24.2,
+            "dps": 33.6,
+            "hp": 193.0,
+            "interval": 0.72,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "map": 0.12
+            },
+            "speed": 110.0,
+            "weapon": "bow_hunt"
+          },
+          "5": {
+            "armor": 20.0,
+            "attrs": [
+              4,
+              4,
+              7,
+              2,
+              1
+            ],
+            "auto_strength": 12.0,
+            "block": 0.0,
+            "damage": 21.8,
+            "dps": 29.4,
+            "hp": 164.0,
+            "interval": 0.74,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "map": 0.08
+            },
+            "speed": 107.0,
+            "weapon": "bow_hunt"
+          }
+        },
+        "name": "Ингрид Ворона",
+        "perks": [
+          "eagle",
+          "tough"
+        ],
+        "price": 350,
+        "role": "Лучница",
+        "skills": {
+          "map": [
+            0.05,
+            0.08,
+            0.12
+          ]
+        },
+        "wage": 6
+      },
+      "marcell": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 52.0,
+            "attrs": [
+              3,
+              4,
+              1,
+              2,
+              3
+            ],
+            "auto_strength": 8.8,
+            "block": 0.68,
+            "damage": 40.5,
+            "dps": 69.5,
+            "hp": 156.0,
+            "interval": 0.58,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "hire": 0.06
+            },
+            "speed": 89.0,
+            "weapon": "spear_war"
+          },
+          "10": {
+            "armor": 52.0,
+            "attrs": [
+              6,
+              7,
+              1,
+              2,
+              6
+            ],
+            "auto_strength": 16.0,
+            "block": 0.68,
+            "damage": 48.0,
+            "dps": 82.3,
+            "hp": 198.0,
+            "interval": 0.58,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "hire": 0.15
+            },
+            "speed": 89.0,
+            "weapon": "spear_war"
+          },
+          "5": {
+            "armor": 52.0,
+            "attrs": [
+              4,
+              6,
+              1,
+              2,
+              4
+            ],
+            "auto_strength": 12.0,
+            "block": 0.68,
+            "damage": 43.0,
+            "dps": 73.8,
+            "hp": 184.0,
+            "interval": 0.58,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "hire": 0.1
+            },
+            "speed": 89.0,
+            "weapon": "spear_war"
+          }
+        },
+        "name": "Марцелл Хромой",
+        "perks": [
+          "hide"
+        ],
+        "price": 750,
+        "role": "Ветеран-копейщик",
+        "skills": {
+          "hire": [
+            0.06,
+            0.1,
+            0.15
+          ]
+        },
+        "wage": 10
+      },
+      "tului": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 20.0,
+            "attrs": [
+              2,
+              2,
+              5,
+              1,
+              1
+            ],
+            "auto_strength": 11.88,
+            "block": 0.0,
+            "damage": 35.4,
+            "dps": 40.5,
+            "hp": 128.0,
+            "interval": 0.88,
+            "mounted": true,
+            "ranged": true,
+            "skills": {
+              "flee": 0.06,
+              "map": 0.03
+            },
+            "speed": 160.0,
+            "weapon": "bow_comp"
+          },
+          "10": {
+            "armor": 20.0,
+            "attrs": [
+              5,
+              5,
+              8,
+              1,
+              1
+            ],
+            "auto_strength": 21.6,
+            "block": 0.0,
+            "damage": 39.0,
+            "dps": 48.8,
+            "hp": 170.0,
+            "interval": 0.8,
+            "mounted": true,
+            "ranged": true,
+            "skills": {
+              "flee": 0.15,
+              "map": 0.08
+            },
+            "speed": 160.0,
+            "weapon": "bow_comp"
+          },
+          "5": {
+            "armor": 20.0,
+            "attrs": [
+              3,
+              3,
+              7,
+              1,
+              1
+            ],
+            "auto_strength": 16.2,
+            "block": 0.0,
+            "damage": 36.6,
+            "dps": 44.4,
+            "hp": 142.0,
+            "interval": 0.83,
+            "mounted": true,
+            "ranged": true,
+            "skills": {
+              "flee": 0.1,
+              "map": 0.05
+            },
+            "speed": 160.0,
+            "weapon": "bow_comp"
+          }
+        },
+        "name": "Тулуй",
+        "perks": [
+          "eagle"
+        ],
+        "price": 800,
+        "role": "Конный лучник",
+        "skills": {
+          "flee": [
+            0.06,
+            0.1,
+            0.15
+          ],
+          "map": [
+            0.03,
+            0.05,
+            0.08
+          ]
+        },
+        "wage": 11
+      },
+      "vikenty": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 17.0,
+            "attrs": [
+              2,
+              4,
+              4,
+              5,
+              1
+            ],
+            "auto_strength": 8.8,
+            "block": 0.0,
+            "damage": 30.0,
+            "dps": 16.7,
+            "hp": 156.0,
+            "interval": 1.8,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "heal": 0.15,
+              "siege": 0.25,
+              "surv": 0.05
+            },
+            "speed": 98.0,
+            "weapon": "xbow_light"
+          },
+          "10": {
+            "armor": 17.0,
+            "attrs": [
+              2,
+              7,
+              7,
+              8,
+              1
+            ],
+            "auto_strength": 16.0,
+            "block": 0.0,
+            "damage": 30.0,
+            "dps": 18.2,
+            "hp": 198.0,
+            "interval": 1.65,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "heal": 0.5,
+              "siege": 0.7,
+              "surv": 0.15
+            },
+            "speed": 107.0,
+            "weapon": "xbow_light"
+          },
+          "5": {
+            "armor": 17.0,
+            "attrs": [
+              2,
+              5,
+              5,
+              7,
+              1
+            ],
+            "auto_strength": 12.0,
+            "block": 0.0,
+            "damage": 30.0,
+            "dps": 17.1,
+            "hp": 170.0,
+            "interval": 1.75,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "heal": 0.3,
+              "siege": 0.45,
+              "surv": 0.1
+            },
+            "speed": 101.0,
+            "weapon": "xbow_light"
+          }
+        },
+        "name": "Викентий Де Будетон",
+        "perks": [
+          "surgery",
+          "eagle"
+        ],
+        "price": 650,
+        "role": "Монах-арбалетчик",
+        "skills": {
+          "heal": [
+            0.15,
+            0.3,
+            0.5
+          ],
+          "siege": [
+            0.25,
+            0.45,
+            0.7
+          ],
+          "surv": [
+            0.05,
+            0.1,
+            0.15
+          ]
+        },
+        "wage": 9
+      },
+      "zahariy": {
+        "fixed": "Полоцк",
+        "levels": {
+          "1": {
+            "armor": 12.0,
+            "attrs": [
+              9,
+              9,
+              2,
+              1,
+              1
+            ],
+            "auto_strength": 8.8,
+            "block": 0.5,
+            "damage": 68.5,
+            "dps": 119.1,
+            "hp": 237.0,
+            "interval": 0.57,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "cargo": 0.1
+            },
+            "speed": 92.0,
+            "weapon": "club_head"
+          },
+          "10": {
+            "armor": 12.0,
+            "attrs": [
+              15,
+              12,
+              2,
+              1,
+              1
+            ],
+            "auto_strength": 16.0,
+            "block": 0.5,
+            "damage": 83.5,
+            "dps": 145.2,
+            "hp": 281.0,
+            "interval": 0.57,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "cargo": 0.28
+            },
+            "speed": 92.0,
+            "weapon": "club_head"
+          },
+          "5": {
+            "armor": 12.0,
+            "attrs": [
+              12,
+              10,
+              2,
+              1,
+              1
+            ],
+            "auto_strength": 12.0,
+            "block": 0.5,
+            "damage": 76.0,
+            "dps": 132.2,
+            "hp": 252.0,
+            "interval": 0.57,
+            "mounted": false,
+            "ranged": false,
+            "skills": {
+              "cargo": 0.18
+            },
+            "speed": 92.0,
+            "weapon": "club_head"
+          }
+        },
+        "name": "Захарий Коричневая Лужа",
+        "perks": [
+          "tough"
+        ],
+        "price": 228,
+        "role": "Деревенский здоровяк с дубиной",
+        "skills": {
+          "cargo": [
+            0.1,
+            0.18,
+            0.28
+          ]
+        },
+        "wage": 4
+      },
+      "zeynab": {
+        "fixed": "",
+        "levels": {
+          "1": {
+            "armor": 22.0,
+            "attrs": [
+              3,
+              3,
+              4,
+              3,
+              3
+            ],
+            "auto_strength": 8.8,
+            "block": 0.42,
+            "damage": 32.0,
+            "dps": 29.6,
+            "hp": 142.0,
+            "interval": 1.08,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "quest": 0.08,
+              "sell": 0.04
+            },
+            "speed": 98.0,
+            "weapon": "jav_dart"
+          },
+          "10": {
+            "armor": 22.0,
+            "attrs": [
+              3,
+              3,
+              7,
+              6,
+              6
+            ],
+            "auto_strength": 16.0,
+            "block": 0.42,
+            "damage": 32.0,
+            "dps": 32.3,
+            "hp": 142.0,
+            "interval": 0.99,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "quest": 0.22,
+              "sell": 0.1
+            },
+            "speed": 107.0,
+            "weapon": "jav_dart"
+          },
+          "5": {
+            "armor": 22.0,
+            "attrs": [
+              3,
+              3,
+              6,
+              4,
+              4
+            ],
+            "auto_strength": 12.0,
+            "block": 0.42,
+            "damage": 32.0,
+            "dps": 31.4,
+            "hp": 142.0,
+            "interval": 1.02,
+            "mounted": false,
+            "ranged": true,
+            "skills": {
+              "quest": 0.15,
+              "sell": 0.07
+            },
+            "speed": 104.0,
+            "weapon": "jav_dart"
+          }
+        },
+        "name": "Зейнаб",
+        "perks": [
+          "eagle"
+        ],
+        "price": 500,
+        "role": "Метательница дротиков",
+        "skills": {
+          "quest": [
+            0.08,
+            0.15,
+            0.22
+          ],
+          "sell": [
+            0.04,
+            0.07,
+            0.1
+          ]
+        },
+        "wage": 8
+      }
+    },
+    "duels": {
+      "aigerim": {
+        "elite": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.329,
+          "kills": 2.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 27.7,
+          "win": 1.0
+        },
+        "lord": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.491,
+          "kills": 1.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 27.8,
+          "win": 1.0
+        },
+        "recruits": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.638,
+          "kills": 6.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 25.0,
+          "win": 1.0
+        }
+      },
+      "anselm": {
+        "elite": {
+          "down": 0.25,
+          "enemy_losses": 0.875,
+          "hp": 0.197,
+          "kills": 1.75,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 30.1,
+          "win": 0.75
+        },
+        "lord": {
+          "down": 0.125,
+          "enemy_losses": 0.875,
+          "hp": 0.443,
+          "kills": 0.88,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 31.2,
+          "win": 0.875
+        },
+        "recruits": {
+          "down": 0.25,
+          "enemy_losses": 0.917,
+          "hp": 0.148,
+          "kills": 5.5,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 29.1,
+          "win": 0.75
+        }
+      },
+      "cassia": {
+        "elite": {
+          "down": 1.0,
+          "enemy_losses": 0.0,
+          "hp": 0.0,
+          "kills": 0.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 31.8,
+          "win": 0.0
+        },
+        "lord": {
+          "down": 1.0,
+          "enemy_losses": 0.0,
+          "hp": 0.0,
+          "kills": 0.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 35.2,
+          "win": 0.0
+        },
+        "recruits": {
+          "down": 1.0,
+          "enemy_losses": 0.146,
+          "hp": 0.0,
+          "kills": 0.88,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 33.0,
+          "win": 0.0
+        }
+      },
+      "geoffroi": {
+        "elite": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.747,
+          "kills": 2.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 30.1,
+          "win": 1.0
+        },
+        "lord": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.75,
+          "kills": 1.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 29.8,
+          "win": 1.0
+        },
+        "recruits": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.889,
+          "kills": 6.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 25.7,
+          "win": 1.0
+        }
+      },
+      "glebio": {
+        "elite": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.741,
+          "kills": 2.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 25.3,
+          "win": 1.0
+        },
+        "lord": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.818,
+          "kills": 1.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 24.6,
+          "win": 1.0
+        },
+        "recruits": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.784,
+          "kills": 6.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 25.5,
+          "win": 1.0
+        }
+      },
+      "halvdan": {
+        "elite": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.498,
+          "kills": 2.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 27.6,
+          "win": 1.0
+        },
+        "lord": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.591,
+          "kills": 1.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 27.5,
+          "win": 1.0
+        },
+        "recruits": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.664,
+          "kills": 6.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 26.1,
+          "win": 1.0
+        }
+      },
+      "idris": {
+        "elite": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.742,
+          "kills": 2.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 26.8,
+          "win": 1.0
+        },
+        "lord": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.832,
+          "kills": 1.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 27.2,
+          "win": 1.0
+        },
+        "recruits": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.74,
+          "kills": 6.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 25.5,
+          "win": 1.0
+        }
+      },
+      "ingrid": {
+        "elite": {
+          "down": 1.0,
+          "enemy_losses": 0.0,
+          "hp": 0.0,
+          "kills": 0.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 32.2,
+          "win": 0.0
+        },
+        "lord": {
+          "down": 1.0,
+          "enemy_losses": 0.0,
+          "hp": 0.0,
+          "kills": 0.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 35.1,
+          "win": 0.0
+        },
+        "recruits": {
+          "down": 1.0,
+          "enemy_losses": 0.229,
+          "hp": 0.0,
+          "kills": 1.38,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 32.7,
+          "win": 0.0
+        }
+      },
+      "marcell": {
+        "elite": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.769,
+          "kills": 2.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 29.3,
+          "win": 1.0
+        },
+        "lord": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.712,
+          "kills": 1.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 30.0,
+          "win": 1.0
+        },
+        "recruits": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.61,
+          "kills": 6.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 29.0,
+          "win": 1.0
+        }
+      },
+      "tului": {
+        "elite": {
+          "down": 0.25,
+          "enemy_losses": 0.813,
+          "hp": 0.549,
+          "kills": 1.63,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 74.1,
+          "win": 0.75
+        },
+        "lord": {
+          "down": 0.0,
+          "enemy_losses": 0.875,
+          "hp": 1.0,
+          "kills": 0.88,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 100.0,
+          "win": 1.0
+        },
+        "recruits": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 1.0,
+          "kills": 6.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 45.7,
+          "win": 1.0
+        }
+      },
+      "vikenty": {
+        "elite": {
+          "down": 1.0,
+          "enemy_losses": 0.0,
+          "hp": 0.0,
+          "kills": 0.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 32.2,
+          "win": 0.0
+        },
+        "lord": {
+          "down": 1.0,
+          "enemy_losses": 0.0,
+          "hp": 0.0,
+          "kills": 0.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 35.5,
+          "win": 0.0
+        },
+        "recruits": {
+          "down": 1.0,
+          "enemy_losses": 0.167,
+          "hp": 0.0,
+          "kills": 1.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 33.5,
+          "win": 0.0
+        }
+      },
+      "zahariy": {
+        "elite": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.738,
+          "kills": 2.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 25.1,
+          "win": 1.0
+        },
+        "lord": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.825,
+          "kills": 1.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 26.0,
+          "win": 1.0
+        },
+        "recruits": {
+          "down": 0.0,
+          "enemy_losses": 1.0,
+          "hp": 0.785,
+          "kills": 6.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 24.6,
+          "win": 1.0
+        }
+      },
+      "zeynab": {
+        "elite": {
+          "down": 1.0,
+          "enemy_losses": 0.0,
+          "hp": 0.0,
+          "kills": 0.0,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 36.5,
+          "win": 0.0
+        },
+        "lord": {
+          "down": 0.875,
+          "enemy_losses": 0.125,
+          "hp": 0.015,
+          "kills": 0.13,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 41.6,
+          "win": 0.125
+        },
+        "recruits": {
+          "down": 1.0,
+          "enemy_losses": 0.417,
+          "hp": 0.0,
+          "kills": 2.5,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 35.7,
+          "win": 0.0
+        }
+      }
+    },
+    "lines": {
+      "aigerim": {
+        "mid": {
+          "down": 0.125,
+          "enemy_losses": 0.96,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.96,
+            "hp": 0.736,
+            "kills": 9.25,
+            "losses": 0.042,
+            "runs": 8,
+            "seconds": 26.0,
+            "win": 1.0,
+            "xp": 488.8
+          },
+          "hp": 0.259,
+          "kills": 12.38,
+          "losses": 0.042,
+          "runs": 8,
+          "seconds": 26.0,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.975,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.975,
+            "hp": 0.72,
+            "kills": 2.25,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 22.6,
+            "win": 1.0,
+            "xp": 117.5
+          },
+          "hp": 0.726,
+          "kills": 6.38,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 22.6,
+          "win": 1.0
+        }
+      },
+      "anselm": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.879,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.879,
+            "hp": 0.889,
+            "kills": 12.5,
+            "losses": 0.25,
+            "runs": 8,
+            "seconds": 30.7,
+            "win": 1.0,
+            "xp": 445.0
+          },
+          "hp": 0.625,
+          "kills": 4.63,
+          "losses": 0.25,
+          "runs": 8,
+          "seconds": 30.7,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.8,
+            "hp": 0.975,
+            "kills": 3.25,
+            "losses": 0.125,
+            "runs": 8,
+            "seconds": 25.2,
+            "win": 1.0,
+            "xp": 100.0
+          },
+          "hp": 0.835,
+          "kills": 3.25,
+          "losses": 0.125,
+          "runs": 8,
+          "seconds": 25.2,
+          "win": 1.0
+        }
+      },
+      "cassia": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.839,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.839,
+            "hp": 0.95,
+            "kills": 12.38,
+            "losses": 0.308,
+            "runs": 8,
+            "seconds": 33.1,
+            "win": 1.0,
+            "xp": 420.0
+          },
+          "hp": 0.988,
+          "kills": 0.75,
+          "losses": 0.308,
+          "runs": 8,
+          "seconds": 33.1,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.8,
+            "hp": 0.971,
+            "kills": 4.0,
+            "losses": 0.175,
+            "runs": 8,
+            "seconds": 25.5,
+            "win": 1.0,
+            "xp": 100.0
+          },
+          "hp": 1.0,
+          "kills": 0.38,
+          "losses": 0.175,
+          "runs": 8,
+          "seconds": 25.5,
+          "win": 1.0
+        }
+      },
+      "geoffroi": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.976,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.976,
+            "hp": 0.798,
+            "kills": 11.0,
+            "losses": 0.058,
+            "runs": 8,
+            "seconds": 27.0,
+            "win": 1.0,
+            "xp": 505.0
+          },
+          "hp": 0.764,
+          "kills": 10.75,
+          "losses": 0.058,
+          "runs": 8,
+          "seconds": 27.0,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.975,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.975,
+            "hp": 0.832,
+            "kills": 2.63,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 23.0,
+            "win": 1.0,
+            "xp": 117.5
+          },
+          "hp": 0.876,
+          "kills": 6.38,
+          "losses": 0.0,
+          "runs": 8,
+          "seconds": 23.0,
+          "win": 1.0
+        }
+      },
+      "glebio": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.935,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.935,
+            "hp": 0.962,
+            "kills": 11.13,
+            "losses": 0.242,
+            "runs": 8,
+            "seconds": 31.0,
+            "win": 1.0,
+            "xp": 478.8
+          },
+          "hp": 0.67,
+          "kills": 9.63,
+          "losses": 0.242,
+          "runs": 8,
+          "seconds": 31.0,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.8,
+            "hp": 1.0,
+            "kills": 2.13,
+            "losses": 0.038,
+            "runs": 8,
+            "seconds": 24.5,
+            "win": 1.0,
+            "xp": 100.0
+          },
+          "hp": 0.921,
+          "kills": 4.38,
+          "losses": 0.038,
+          "runs": 8,
+          "seconds": 24.5,
+          "win": 1.0
+        }
+      },
+      "halvdan": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.859,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.859,
+            "hp": 0.98,
+            "kills": 10.0,
+            "losses": 0.242,
+            "runs": 8,
+            "seconds": 31.5,
+            "win": 1.0,
+            "xp": 432.5
+          },
+          "hp": 0.404,
+          "kills": 5.38,
+          "losses": 0.242,
+          "runs": 8,
+          "seconds": 31.5,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.8,
+            "hp": 1.0,
+            "kills": 2.5,
+            "losses": 0.063,
+            "runs": 8,
+            "seconds": 25.1,
+            "win": 1.0,
+            "xp": 100.0
+          },
+          "hp": 0.883,
+          "kills": 3.88,
+          "losses": 0.063,
+          "runs": 8,
+          "seconds": 25.1,
+          "win": 1.0
+        }
+      },
+      "idris": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.948,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.948,
+            "hp": 0.903,
+            "kills": 13.5,
+            "losses": 0.208,
+            "runs": 8,
+            "seconds": 30.1,
+            "win": 1.0,
+            "xp": 485.0
+          },
+          "hp": 0.829,
+          "kills": 8.75,
+          "losses": 0.208,
+          "runs": 8,
+          "seconds": 30.1,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.8,
+            "hp": 0.991,
+            "kills": 2.13,
+            "losses": 0.063,
+            "runs": 8,
+            "seconds": 24.5,
+            "win": 1.0,
+            "xp": 100.0
+          },
+          "hp": 0.938,
+          "kills": 5.38,
+          "losses": 0.063,
+          "runs": 8,
+          "seconds": 24.5,
+          "win": 1.0
+        }
+      },
+      "ingrid": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.835,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.835,
+            "hp": 0.957,
+            "kills": 10.75,
+            "losses": 0.304,
+            "runs": 8,
+            "seconds": 32.3,
+            "win": 1.0,
+            "xp": 417.5
+          },
+          "hp": 0.989,
+          "kills": 1.0,
+          "losses": 0.304,
+          "runs": 8,
+          "seconds": 32.3,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.8,
+            "hp": 0.965,
+            "kills": 3.63,
+            "losses": 0.15,
+            "runs": 8,
+            "seconds": 25.6,
+            "win": 1.0,
+            "xp": 100.0
+          },
+          "hp": 1.0,
+          "kills": 0.88,
+          "losses": 0.15,
+          "runs": 8,
+          "seconds": 25.6,
+          "win": 1.0
+        }
+      },
+      "marcell": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.883,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.883,
+            "hp": 0.903,
+            "kills": 12.75,
+            "losses": 0.258,
+            "runs": 8,
+            "seconds": 31.1,
+            "win": 1.0,
+            "xp": 447.5
+          },
+          "hp": 0.895,
+          "kills": 6.0,
+          "losses": 0.258,
+          "runs": 8,
+          "seconds": 31.1,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.8,
+            "hp": 0.991,
+            "kills": 2.88,
+            "losses": 0.1,
+            "runs": 8,
+            "seconds": 25.3,
+            "win": 1.0,
+            "xp": 100.0
+          },
+          "hp": 0.943,
+          "kills": 4.13,
+          "losses": 0.1,
+          "runs": 8,
+          "seconds": 25.3,
+          "win": 1.0
+        }
+      },
+      "tului": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.899,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.899,
+            "hp": 0.967,
+            "kills": 11.63,
+            "losses": 0.275,
+            "runs": 8,
+            "seconds": 30.5,
+            "win": 1.0,
+            "xp": 450.0
+          },
+          "hp": 0.987,
+          "kills": 3.75,
+          "losses": 0.275,
+          "runs": 8,
+          "seconds": 30.5,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.863,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.863,
+            "hp": 0.991,
+            "kills": 2.88,
+            "losses": 0.013,
+            "runs": 8,
+            "seconds": 23.8,
+            "win": 1.0,
+            "xp": 106.3
+          },
+          "hp": 1.0,
+          "kills": 2.0,
+          "losses": 0.013,
+          "runs": 8,
+          "seconds": 23.8,
+          "win": 1.0
+        }
+      },
+      "vikenty": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.839,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.839,
+            "hp": 0.95,
+            "kills": 12.38,
+            "losses": 0.308,
+            "runs": 8,
+            "seconds": 33.1,
+            "win": 1.0,
+            "xp": 420.0
+          },
+          "hp": 0.988,
+          "kills": 0.75,
+          "losses": 0.308,
+          "runs": 8,
+          "seconds": 33.1,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.8,
+            "hp": 0.971,
+            "kills": 4.0,
+            "losses": 0.175,
+            "runs": 8,
+            "seconds": 25.5,
+            "win": 1.0,
+            "xp": 100.0
+          },
+          "hp": 1.0,
+          "kills": 0.38,
+          "losses": 0.175,
+          "runs": 8,
+          "seconds": 25.5,
+          "win": 1.0
+        }
+      },
+      "zahariy": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.859,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.859,
+            "hp": 0.928,
+            "kills": 12.0,
+            "losses": 0.204,
+            "runs": 8,
+            "seconds": 30.0,
+            "win": 1.0,
+            "xp": 431.3
+          },
+          "hp": 0.783,
+          "kills": 6.88,
+          "losses": 0.204,
+          "runs": 8,
+          "seconds": 30.0,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.8,
+            "hp": 0.991,
+            "kills": 2.38,
+            "losses": 0.063,
+            "runs": 8,
+            "seconds": 24.7,
+            "win": 1.0,
+            "xp": 100.0
+          },
+          "hp": 0.914,
+          "kills": 4.25,
+          "losses": 0.063,
+          "runs": 8,
+          "seconds": 24.7,
+          "win": 1.0
+        }
+      },
+      "zeynab": {
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.827,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.827,
+            "hp": 0.927,
+            "kills": 10.25,
+            "losses": 0.337,
+            "runs": 8,
+            "seconds": 33.1,
+            "win": 1.0,
+            "xp": 412.5
+          },
+          "hp": 1.0,
+          "kills": 1.38,
+          "losses": 0.337,
+          "runs": 8,
+          "seconds": 33.1,
+          "win": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hero": {
+            "down": 0.0,
+            "enemy_losses": 0.8,
+            "hp": 0.978,
+            "kills": 4.25,
+            "losses": 0.1,
+            "runs": 8,
+            "seconds": 25.1,
+            "win": 1.0,
+            "xp": 100.0
+          },
+          "hp": 1.0,
+          "kills": 0.5,
+          "losses": 0.1,
+          "runs": 8,
+          "seconds": 25.1,
+          "win": 1.0
+        }
+      }
+    }
+  },
+  "engine": "4.7.2-stable (steam)",
+  "healing": {
+    "downs": {
+      "aigerim": {
+        "mid": {
+          "down": 0.125,
+          "hp": 0.259
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 0.726
+        }
+      },
+      "anselm": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.625
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 0.835
+        }
+      },
+      "cassia": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.988
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 1.0
+        }
+      },
+      "geoffroi": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.764
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 0.876
+        }
+      },
+      "glebio": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.67
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 0.921
+        }
+      },
+      "halvdan": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.404
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 0.883
+        }
+      },
+      "idris": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.829
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 0.938
+        }
+      },
+      "ingrid": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.989
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 1.0
+        }
+      },
+      "marcell": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.895
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 0.943
+        }
+      },
+      "tului": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.987
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 1.0
+        }
+      },
+      "vikenty": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.988
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 1.0
+        }
+      },
+      "zahariy": {
+        "mid": {
+          "down": 0.0,
+          "hp": 0.783
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 0.914
+        }
+      },
+      "zeynab": {
+        "mid": {
+          "down": 0.0,
+          "hp": 1.0
+        },
+        "start": {
+          "down": 0.0,
+          "hp": 1.0
+        }
+      }
+    },
+    "from": {
+      "auto_loss": 0.4,
+      "down": 0.1,
+      "hero_down": 0.22
+    },
+    "healers": {
+      "anselm_1": 0.25,
+      "anselm_3": 0.8,
+      "anselm_3+vikenty_3": 1.3,
+      "none": 0.0,
+      "vikenty_1": 0.15,
+      "vikenty_3": 0.5
+    },
+    "hours": {
+      "auto_loss": {
+        "field": {
+          "anselm_1": {
+            "fit": 0,
+            "whole": 35
+          },
+          "anselm_3": {
+            "fit": 0,
+            "whole": 24
+          },
+          "anselm_3+vikenty_3": {
+            "fit": 0,
+            "whole": 19
+          },
+          "none": {
+            "fit": 0,
+            "whole": 43
+          },
+          "vikenty_1": {
+            "fit": 0,
+            "whole": 38
+          },
+          "vikenty_3": {
+            "fit": 0,
+            "whole": 29
+          }
+        },
+        "march": {
+          "anselm_1": {
+            "fit": 0,
+            "whole": 80
+          },
+          "anselm_3": {
+            "fit": 0,
+            "whole": 56
+          },
+          "anselm_3+vikenty_3": {
+            "fit": 0,
+            "whole": 44
+          },
+          "none": {
+            "fit": 0,
+            "whole": 100
+          },
+          "vikenty_1": {
+            "fit": 0,
+            "whole": 87
+          },
+          "vikenty_3": {
+            "fit": 0,
+            "whole": 67
+          }
+        },
+        "town": {
+          "anselm_1": {
+            "fit": 0,
+            "whole": 14
+          },
+          "anselm_3": {
+            "fit": 0,
+            "whole": 10
+          },
+          "anselm_3+vikenty_3": {
+            "fit": 0,
+            "whole": 8
+          },
+          "none": {
+            "fit": 0,
+            "whole": 18
+          },
+          "vikenty_1": {
+            "fit": 0,
+            "whole": 15
+          },
+          "vikenty_3": {
+            "fit": 0,
+            "whole": 12
+          }
+        }
+      },
+      "down": {
+        "field": {
+          "anselm_1": {
+            "fit": 9,
+            "whole": 52
+          },
+          "anselm_3": {
+            "fit": 6,
+            "whole": 36
+          },
+          "anselm_3+vikenty_3": {
+            "fit": 5,
+            "whole": 28
+          },
+          "none": {
+            "fit": 11,
+            "whole": 65
+          },
+          "vikenty_1": {
+            "fit": 10,
+            "whole": 56
+          },
+          "vikenty_3": {
+            "fit": 8,
+            "whole": 43
+          }
+        },
+        "march": {
+          "anselm_1": {
+            "fit": 20,
+            "whole": 120
+          },
+          "anselm_3": {
+            "fit": 14,
+            "whole": 84
+          },
+          "anselm_3+vikenty_3": {
+            "fit": 11,
+            "whole": 66
+          },
+          "none": {
+            "fit": 25,
+            "whole": 150
+          },
+          "vikenty_1": {
+            "fit": 22,
+            "whole": 131
+          },
+          "vikenty_3": {
+            "fit": 17,
+            "whole": 100
+          }
+        },
+        "town": {
+          "anselm_1": {
+            "fit": 4,
+            "whole": 21
+          },
+          "anselm_3": {
+            "fit": 3,
+            "whole": 15
+          },
+          "anselm_3+vikenty_3": {
+            "fit": 2,
+            "whole": 12
+          },
+          "none": {
+            "fit": 5,
+            "whole": 26
+          },
+          "vikenty_1": {
+            "fit": 4,
+            "whole": 23
+          },
+          "vikenty_3": {
+            "fit": 3,
+            "whole": 18
+          }
+        }
+      },
+      "hero_down": {
+        "field": {
+          "anselm_1": {
+            "fit": 2,
+            "whole": 45
+          },
+          "anselm_3": {
+            "fit": 2,
+            "whole": 31
+          },
+          "anselm_3+vikenty_3": {
+            "fit": 1,
+            "whole": 25
+          },
+          "none": {
+            "fit": 3,
+            "whole": 56
+          },
+          "vikenty_1": {
+            "fit": 2,
+            "whole": 49
+          },
+          "vikenty_3": {
+            "fit": 2,
+            "whole": 38
+          }
+        },
+        "march": {
+          "anselm_1": {
+            "fit": 4,
+            "whole": 104
+          },
+          "anselm_3": {
+            "fit": 3,
+            "whole": 73
+          },
+          "anselm_3+vikenty_3": {
+            "fit": 3,
+            "whole": 57
+          },
+          "none": {
+            "fit": 5,
+            "whole": 130
+          },
+          "vikenty_1": {
+            "fit": 5,
+            "whole": 114
+          },
+          "vikenty_3": {
+            "fit": 4,
+            "whole": 87
+          }
+        },
+        "town": {
+          "anselm_1": {
+            "fit": 1,
+            "whole": 18
+          },
+          "anselm_3": {
+            "fit": 1,
+            "whole": 13
+          },
+          "anselm_3+vikenty_3": {
+            "fit": 1,
+            "whole": 10
+          },
+          "none": {
+            "fit": 1,
+            "whole": 23
+          },
+          "vikenty_1": {
+            "fit": 1,
+            "whole": 20
+          },
+          "vikenty_3": {
+            "fit": 1,
+            "whole": 15
+          }
+        }
+      }
+    },
+    "rates": {
+      "field": 0.014,
+      "march": 0.006,
+      "town": 0.035
+    }
+  },
+  "hero": {
+    "baseline": {
+      "late": {
+        "enemy_losses": 0.834,
+        "losses": 0.409,
+        "runs": 8,
+        "seconds": 41.2,
+        "win": 0.875
+      },
+      "mid": {
+        "enemy_losses": 0.754,
+        "losses": 0.879,
+        "runs": 8,
+        "seconds": 48.8,
+        "win": 0.25
+      },
+      "start": {
+        "enemy_losses": 0.775,
+        "losses": 0.775,
+        "runs": 8,
+        "seconds": 42.2,
+        "win": 0.5
+      }
+    },
+    "cards": {
+      "hunter": {
+        "late": {
+          "armor": 67.0,
+          "attrs": [
+            10,
+            10,
+            3,
+            1,
+            1
+          ],
+          "block": 0.84,
+          "damage": 63.0,
+          "dps": 134.0,
+          "hp": 240.0,
+          "interval": 0.47,
+          "mounted": false,
+          "ranged": false,
+          "speed": 95.0,
+          "weapon": "sword_master"
+        },
+        "mid": {
+          "armor": 44.0,
+          "attrs": [
+            5,
+            5,
+            3,
+            1,
+            1
+          ],
+          "block": 0.68,
+          "damage": 40.5,
+          "dps": 86.2,
+          "hp": 170.0,
+          "interval": 0.47,
+          "mounted": false,
+          "ranged": false,
+          "speed": 95.0,
+          "weapon": "sword_knight"
+        },
+        "start": {
+          "armor": 15.0,
+          "attrs": [
+            1,
+            1,
+            3,
+            1,
+            1
+          ],
+          "block": 0.5,
+          "damage": 22.5,
+          "dps": 47.9,
+          "hp": 114.0,
+          "interval": 0.47,
+          "mounted": false,
+          "ranged": false,
+          "speed": 95.0,
+          "weapon": "sword_old"
+        }
+      },
+      "knight": {
+        "late": {
+          "armor": 67.0,
+          "attrs": [
+            10,
+            11,
+            1,
+            1,
+            2
+          ],
+          "block": 0.84,
+          "damage": 63.0,
+          "dps": 118.9,
+          "hp": 254.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_master"
+        },
+        "mid": {
+          "armor": 44.0,
+          "attrs": [
+            5,
+            6,
+            1,
+            1,
+            2
+          ],
+          "block": 0.68,
+          "damage": 40.5,
+          "dps": 76.4,
+          "hp": 184.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_knight"
+        },
+        "start": {
+          "armor": 15.0,
+          "attrs": [
+            1,
+            2,
+            1,
+            1,
+            2
+          ],
+          "block": 0.5,
+          "damage": 22.5,
+          "dps": 42.5,
+          "hp": 128.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_old"
+        }
+      },
+      "merchant": {
+        "late": {
+          "armor": 67.0,
+          "attrs": [
+            10,
+            10,
+            1,
+            2,
+            2
+          ],
+          "block": 0.84,
+          "damage": 63.0,
+          "dps": 118.9,
+          "hp": 240.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_master"
+        },
+        "mid": {
+          "armor": 44.0,
+          "attrs": [
+            5,
+            5,
+            1,
+            2,
+            2
+          ],
+          "block": 0.68,
+          "damage": 40.5,
+          "dps": 76.4,
+          "hp": 170.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_knight"
+        },
+        "start": {
+          "armor": 15.0,
+          "attrs": [
+            1,
+            1,
+            1,
+            2,
+            2
+          ],
+          "block": 0.5,
+          "damage": 22.5,
+          "dps": 42.5,
+          "hp": 114.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_old"
+        }
+      },
+      "retainer": {
+        "late": {
+          "armor": 67.0,
+          "attrs": [
+            11,
+            11,
+            1,
+            1,
+            1
+          ],
+          "block": 0.84,
+          "damage": 65.5,
+          "dps": 123.6,
+          "hp": 254.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_master"
+        },
+        "mid": {
+          "armor": 44.0,
+          "attrs": [
+            6,
+            6,
+            1,
+            1,
+            1
+          ],
+          "block": 0.68,
+          "damage": 43.0,
+          "dps": 81.1,
+          "hp": 184.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_knight"
+        },
+        "start": {
+          "armor": 15.0,
+          "attrs": [
+            2,
+            2,
+            1,
+            1,
+            1
+          ],
+          "block": 0.5,
+          "damage": 25.0,
+          "dps": 47.2,
+          "hp": 128.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_old"
+        }
+      },
+      "smith": {
+        "late": {
+          "armor": 67.0,
+          "attrs": [
+            12,
+            10,
+            1,
+            1,
+            1
+          ],
+          "block": 0.84,
+          "damage": 68.0,
+          "dps": 128.3,
+          "hp": 240.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_master"
+        },
+        "mid": {
+          "armor": 44.0,
+          "attrs": [
+            7,
+            5,
+            1,
+            1,
+            1
+          ],
+          "block": 0.68,
+          "damage": 45.5,
+          "dps": 85.8,
+          "hp": 170.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_knight"
+        },
+        "start": {
+          "armor": 15.0,
+          "attrs": [
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "block": 0.5,
+          "damage": 27.5,
+          "dps": 51.9,
+          "hp": 114.0,
+          "interval": 0.53,
+          "mounted": false,
+          "ranged": false,
+          "speed": 89.0,
+          "weapon": "sword_old"
+        }
+      }
+    },
+    "duels": {
+      "hunter": {
+        "late": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.973,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 11.8,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.838,
+            "kills": 2.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.1,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "lord": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.899,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.5,
+            "win": 1.0,
+            "xp": 30.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.958,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 12.3,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.899,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.0,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.924,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 12.7,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        },
+        "mid": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.832,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.1,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.617,
+            "kills": 2.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.6,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "lord": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.644,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 16.6,
+            "win": 1.0,
+            "xp": 30.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.839,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.6,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.776,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.3,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.766,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.7,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        },
+        "start": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.556,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.1,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.875,
+            "enemy_losses": 0.188,
+            "hp": 0.025,
+            "kills": 0.38,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.7,
+            "win": 0.125,
+            "xp": 11.3
+          },
+          "lord": {
+            "down": 1.0,
+            "enemy_losses": 0.0,
+            "hp": 0.0,
+            "kills": 0.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 17.8,
+            "win": 0.0,
+            "xp": 0.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.429,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.7,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.125,
+            "enemy_losses": 0.875,
+            "hp": 0.189,
+            "kills": 0.88,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 18.2,
+            "win": 0.875,
+            "xp": 30.6
+          },
+          "veterans": {
+            "down": 0.375,
+            "enemy_losses": 0.75,
+            "hp": 0.089,
+            "kills": 2.25,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.5,
+            "win": 0.625,
+            "xp": 45.0
+          }
+        }
+      },
+      "knight": {
+        "late": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.963,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 12.6,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.881,
+            "kills": 2.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.5,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "lord": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.905,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.7,
+            "win": 1.0,
+            "xp": 30.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.943,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 12.8,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.883,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.0,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.907,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.6,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        },
+        "mid": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.868,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.3,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.656,
+            "kills": 2.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 16.0,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "lord": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.71,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 17.2,
+            "win": 1.0,
+            "xp": 30.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.815,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.1,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.743,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.8,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.76,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.8,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        },
+        "start": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.585,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.7,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.875,
+            "enemy_losses": 0.188,
+            "hp": 0.008,
+            "kills": 0.38,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 17.2,
+            "win": 0.125,
+            "xp": 11.3
+          },
+          "lord": {
+            "down": 1.0,
+            "enemy_losses": 0.0,
+            "hp": 0.0,
+            "kills": 0.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 19.2,
+            "win": 0.0,
+            "xp": 0.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.481,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.8,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.125,
+            "enemy_losses": 0.875,
+            "hp": 0.198,
+            "kills": 0.88,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 20.0,
+            "win": 0.875,
+            "xp": 30.6
+          },
+          "veterans": {
+            "down": 0.125,
+            "enemy_losses": 0.958,
+            "hp": 0.255,
+            "kills": 2.88,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 17.0,
+            "win": 0.875,
+            "xp": 57.5
+          }
+        }
+      },
+      "merchant": {
+        "late": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.961,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 12.6,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.874,
+            "kills": 2.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.5,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "lord": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.9,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.7,
+            "win": 1.0,
+            "xp": 30.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.94,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 12.8,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.877,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.0,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.902,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.6,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        },
+        "mid": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.857,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.3,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.627,
+            "kills": 2.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 16.0,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "lord": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.686,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 17.2,
+            "win": 1.0,
+            "xp": 30.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.8,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.1,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.722,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.8,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.74,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.8,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        },
+        "start": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.534,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.7,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 1.0,
+            "enemy_losses": 0.125,
+            "hp": 0.0,
+            "kills": 0.25,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 16.5,
+            "win": 0.0,
+            "xp": 7.5
+          },
+          "lord": {
+            "down": 1.0,
+            "enemy_losses": 0.0,
+            "hp": 0.0,
+            "kills": 0.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 18.2,
+            "win": 0.0,
+            "xp": 0.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.417,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.8,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.25,
+            "enemy_losses": 0.75,
+            "hp": 0.119,
+            "kills": 0.75,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 19.8,
+            "win": 0.75,
+            "xp": 26.3
+          },
+          "veterans": {
+            "down": 0.125,
+            "enemy_losses": 0.917,
+            "hp": 0.179,
+            "kills": 2.75,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 17.0,
+            "win": 0.875,
+            "xp": 55.0
+          }
+        }
+      },
+      "retainer": {
+        "late": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.973,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 12.3,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.881,
+            "kills": 2.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.5,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "lord": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.905,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.6,
+            "win": 1.0,
+            "xp": 30.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.953,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 12.7,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.883,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.8,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.907,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.6,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        },
+        "mid": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.876,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.3,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.673,
+            "kills": 2.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.8,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "lord": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.731,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 16.8,
+            "win": 1.0,
+            "xp": 30.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.815,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.1,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.761,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.2,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.787,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.5,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        },
+        "start": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.593,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.7,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.875,
+            "enemy_losses": 0.188,
+            "hp": 0.021,
+            "kills": 0.38,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 16.7,
+            "win": 0.125,
+            "xp": 11.3
+          },
+          "lord": {
+            "down": 0.625,
+            "enemy_losses": 0.375,
+            "hp": 0.021,
+            "kills": 0.38,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 19.0,
+            "win": 0.375,
+            "xp": 11.3
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.494,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.6,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.248,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 19.2,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.253,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 17.1,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        }
+      },
+      "smith": {
+        "late": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.973,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 12.3,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.874,
+            "kills": 2.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.5,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "lord": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.9,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.6,
+            "win": 1.0,
+            "xp": 30.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.954,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 12.7,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.882,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.8,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.908,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.3,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        },
+        "mid": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.865,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.3,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.661,
+            "kills": 2.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.8,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "lord": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.719,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 16.5,
+            "win": 1.0,
+            "xp": 30.0
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.821,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 13.7,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.752,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.0,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.781,
+            "kills": 3.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.3,
+            "win": 1.0,
+            "xp": 60.0
+          }
+        },
+        "start": {
+          "bandits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.612,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 14.2,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "elite": {
+            "down": 0.75,
+            "enemy_losses": 0.313,
+            "hp": 0.048,
+            "kills": 0.63,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 16.3,
+            "win": 0.25,
+            "xp": 18.8
+          },
+          "lord": {
+            "down": 0.625,
+            "enemy_losses": 0.375,
+            "hp": 0.041,
+            "kills": 0.38,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 18.2,
+            "win": 0.375,
+            "xp": 11.3
+          },
+          "recruits": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.462,
+            "kills": 6.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 15.2,
+            "win": 1.0,
+            "xp": 60.0
+          },
+          "rider": {
+            "down": 0.0,
+            "enemy_losses": 1.0,
+            "hp": 0.256,
+            "kills": 1.0,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 18.6,
+            "win": 1.0,
+            "xp": 35.0
+          },
+          "veterans": {
+            "down": 0.125,
+            "enemy_losses": 0.958,
+            "hp": 0.221,
+            "kills": 2.88,
+            "losses": 0.0,
+            "runs": 8,
+            "seconds": 16.7,
+            "win": 0.875,
+            "xp": 57.5
+          }
+        }
+      }
+    },
+    "lines": {
+      "hunter": {
+        "late": {
+          "down": 0.0,
+          "enemy_losses": 0.975,
+          "hp": 0.947,
+          "kills": 13.5,
+          "losses": 0.156,
+          "runs": 8,
+          "seconds": 32.5,
+          "win": 1.0,
+          "xp": 1007.5
+        },
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.835,
+          "hp": 0.905,
+          "kills": 13.0,
+          "losses": 0.308,
+          "runs": 8,
+          "seconds": 32.7,
+          "win": 1.0,
+          "xp": 416.3
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hp": 0.965,
+          "kills": 5.0,
+          "losses": 0.15,
+          "runs": 8,
+          "seconds": 25.5,
+          "win": 1.0,
+          "xp": 100.0
+        }
+      },
+      "knight": {
+        "late": {
+          "down": 0.0,
+          "enemy_losses": 0.966,
+          "hp": 0.983,
+          "kills": 12.0,
+          "losses": 0.181,
+          "runs": 8,
+          "seconds": 32.6,
+          "win": 1.0,
+          "xp": 1001.3
+        },
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.815,
+          "hp": 0.934,
+          "kills": 11.38,
+          "losses": 0.333,
+          "runs": 8,
+          "seconds": 33.5,
+          "win": 1.0,
+          "xp": 405.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hp": 0.993,
+          "kills": 4.5,
+          "losses": 0.15,
+          "runs": 8,
+          "seconds": 25.8,
+          "win": 1.0,
+          "xp": 100.0
+        }
+      },
+      "merchant": {
+        "late": {
+          "down": 0.0,
+          "enemy_losses": 0.966,
+          "hp": 0.982,
+          "kills": 12.0,
+          "losses": 0.181,
+          "runs": 8,
+          "seconds": 32.6,
+          "win": 1.0,
+          "xp": 1001.3
+        },
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.815,
+          "hp": 0.928,
+          "kills": 11.38,
+          "losses": 0.333,
+          "runs": 8,
+          "seconds": 33.5,
+          "win": 1.0,
+          "xp": 405.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hp": 0.992,
+          "kills": 4.5,
+          "losses": 0.15,
+          "runs": 8,
+          "seconds": 25.8,
+          "win": 1.0,
+          "xp": 100.0
+        }
+      },
+      "retainer": {
+        "late": {
+          "down": 0.0,
+          "enemy_losses": 0.95,
+          "hp": 0.972,
+          "kills": 12.25,
+          "losses": 0.181,
+          "runs": 8,
+          "seconds": 33.0,
+          "win": 1.0,
+          "xp": 980.0
+        },
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.81,
+          "hp": 0.929,
+          "kills": 12.63,
+          "losses": 0.333,
+          "runs": 8,
+          "seconds": 33.3,
+          "win": 1.0,
+          "xp": 402.5
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hp": 0.977,
+          "kills": 3.88,
+          "losses": 0.125,
+          "runs": 8,
+          "seconds": 25.6,
+          "win": 1.0,
+          "xp": 100.0
+        }
+      },
+      "smith": {
+        "late": {
+          "down": 0.0,
+          "enemy_losses": 0.953,
+          "hp": 0.962,
+          "kills": 11.75,
+          "losses": 0.163,
+          "runs": 8,
+          "seconds": 32.7,
+          "win": 1.0,
+          "xp": 986.3
+        },
+        "mid": {
+          "down": 0.0,
+          "enemy_losses": 0.823,
+          "hp": 0.927,
+          "kills": 12.38,
+          "losses": 0.35,
+          "runs": 8,
+          "seconds": 34.0,
+          "win": 1.0,
+          "xp": 410.0
+        },
+        "start": {
+          "down": 0.0,
+          "enemy_losses": 0.8,
+          "hp": 0.974,
+          "kills": 4.25,
+          "losses": 0.112,
+          "runs": 8,
+          "seconds": 25.5,
+          "win": 1.0,
+          "xp": 100.0
+        }
+      }
+    }
+  },
+  "lord": {
+    "armor": 50.0,
+    "auto_strength": 0.0,
+    "damage": 26.0,
+    "hp": 159.6,
+    "interval": 1.1,
+    "morale": 200.0,
+    "troop": "e3"
+  },
+  "options": {
+    "backend": "native",
+    "companions": [],
+    "duels": [
+      "bandits",
+      "recruits",
+      "veterans",
+      "elite",
+      "rider",
+      "lord"
+    ],
+    "max_seconds": 150.0,
+    "origins": [
+      "smith",
+      "retainer",
+      "knight",
+      "hunter",
+      "merchant"
+    ],
+    "sections": [
+      "hero",
+      "companions",
+      "auto",
+      "healing"
+    ],
+    "seed": 3080,
+    "seeds": 8,
+    "stages": [
+      "start",
+      "mid",
+      "late"
+    ]
+  },
+  "troops": [
+    {
+      "armor": 8.0,
+      "auto_strength": 1.4,
+      "damage": 11.0,
+      "dps": 8.1,
+      "hp": 40.0,
+      "id": "b1",
+      "interval": 1.35,
+      "tier": 1
+    },
+    {
+      "armor": 16.0,
+      "auto_strength": 3.2,
+      "damage": 15.0,
+      "dps": 12.5,
+      "hp": 62.0,
+      "id": "b2",
+      "interval": 1.2,
+      "tier": 2
+    },
+    {
+      "armor": 8.0,
+      "auto_strength": 1.4,
+      "damage": 11.0,
+      "dps": 8.1,
+      "hp": 46.0,
+      "id": "e1",
+      "interval": 1.35,
+      "tier": 1
+    },
+    {
+      "armor": 30.0,
+      "auto_strength": 3.2,
+      "damage": 15.0,
+      "dps": 12.5,
+      "hp": 62.0,
+      "id": "e2",
+      "interval": 1.2,
+      "tier": 2
+    },
+    {
+      "armor": 50.0,
+      "auto_strength": 6.2,
+      "damage": 20.0,
+      "dps": 18.2,
+      "hp": 84.0,
+      "id": "e3",
+      "interval": 1.1,
+      "tier": 3
+    },
+    {
+      "armor": 56.0,
+      "auto_strength": 8.37,
+      "damage": 22.0,
+      "dps": 18.3,
+      "hp": 106.0,
+      "id": "e3c",
+      "interval": 1.2,
+      "tier": 3
+    },
+    {
+      "armor": 8.0,
+      "auto_strength": 1.4,
+      "damage": 11.0,
+      "dps": 8.1,
+      "hp": 46.0,
+      "id": "f1",
+      "interval": 1.35,
+      "tier": 1
+    },
+    {
+      "armor": 30.0,
+      "auto_strength": 3.2,
+      "damage": 15.0,
+      "dps": 12.5,
+      "hp": 66.0,
+      "id": "f2",
+      "interval": 1.2,
+      "tier": 2
+    },
+    {
+      "armor": 55.0,
+      "auto_strength": 6.2,
+      "damage": 23.0,
+      "dps": 20.9,
+      "hp": 92.0,
+      "id": "f3",
+      "interval": 1.1,
+      "tier": 3
+    },
+    {
+      "armor": 58.0,
+      "auto_strength": 8.37,
+      "damage": 25.0,
+      "dps": 20.8,
+      "hp": 114.0,
+      "id": "f3c",
+      "interval": 1.2,
+      "tier": 3
+    }
+  ],
+  "version": 1
+}
