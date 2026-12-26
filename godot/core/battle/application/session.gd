@@ -10,6 +10,7 @@ const State = preload("res://core/battle/model/state.gd")
 const Unit = preload("res://core/battle/model/unit.gd")
 const HeroInput = preload("res://core/battle/application/hero_input.gd")
 const HeroControl = preload("res://core/battle/rules/hero_control.gd")
+const Combat = preload("res://core/battle/rules/combat.gd")
 const Config = preload("res://core/battle/config.gd")
 const GearCatalog = preload("res://core/equipment/data/gear_catalog.gd")
 const HeroGear = preload("res://core/equipment/rules/hero_gear.gd")
@@ -89,7 +90,7 @@ func _init(state: State, hero: Unit, rng: RandomNumberGenerator, gear_catalog: G
 	_state.record_notice(Event.Kind.BATTLE_STARTED)
 
 func set_hero_input(input: HeroInput) -> bool:
-	if _outcome != Outcome.RUNNING or _hero.dead or input == null or not input.move.is_finite() or not is_finite(input.face):
+	if _outcome != Outcome.RUNNING or _hero.dead or input == null or not input.move.is_finite() or not is_finite(input.face) or not is_finite(input.reach):
 		return false
 	_input = input.to_dictionary()
 	return true
@@ -265,6 +266,7 @@ func _equip_weapon(selection: String) -> void:
 		return
 	if HeroStats.apply(_hero, candidate, gear, false):
 		_hero_profile = candidate
+		_hero.bow_draw = -1.0
 		_hero.attack_cooldown = maxf(_hero.attack_cooldown, Config.HERO_SWAP_COOLDOWN_FLOOR)
 		_state.record_notice(Event.Kind.WEAPON_SWAPPED, {"position": _hero.position, "weapon_name": gear.weapon.name, "target_id": _hero.id})
 
@@ -285,6 +287,16 @@ func unit_appearance_ids() -> Dictionary:
 func hero_swing_state() -> Dictionary:
 	return {"position": _hero.position, "dead": _hero.dead, "remaining": _hero.swing_timer,
 		"facing": _hero.swing_facing, "reach": _hero.melee_reach, "mounted": _hero.mounted}
+
+## The hero's drawn bow for the view, {} while it is lowered: tension 0..1, seconds held past the full draw, where an arrow
+## loosed now is aimed (as its distance along `facing`) and how far it may stray. Read-only, consumes no battle RNG.
+func hero_bow_state() -> Dictionary:
+	if _hero.dead or _hero.gone or _hero.bow_draw < 0.0:
+		return {}
+	var distance := HeroControl.bow_distance(_hero, float(_input.get("reach", -1.0)))
+	return {"id": _hero.id, "position": _hero.position, "mounted": _hero.mounted, "facing": _hero.facing,
+		"tension": HeroControl.bow_tension(_hero), "held": _hero.bow_draw - HeroControl.bow_draw_seconds(_hero),
+		"distance": distance, "spread": Combat.shot_spread(_hero, distance)}
 
 ## Read-only presentation query; does not change simulation snapshots or consume battle RNG.
 func selected_orders(selection: int) -> Array[String]:

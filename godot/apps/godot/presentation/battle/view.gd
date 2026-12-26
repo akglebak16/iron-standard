@@ -8,6 +8,7 @@ const Simulation = preload("res://core/battle/api/battle_simulation.gd")
 const FixedClock = preload("res://runtime/scheduling/fixed_step_clock.gd")
 const ProjectileView = preload("res://apps/godot/presentation/battle/projectile_view.gd")
 const HeroSwing = preload("res://apps/godot/presentation/battle/hero_swing.gd")
+const HeroBow = preload("res://apps/godot/presentation/battle/hero_bow.gd")
 const CombatFeedback = preload("res://apps/godot/presentation/battle/combat_feedback.gd")
 const ImpactEffects = preload("res://apps/godot/presentation/battle/impact_effects.gd")
 const UnitView = preload("res://apps/godot/presentation/battle/unit_view.gd")
@@ -43,6 +44,8 @@ var _simulation: Simulation
 var _clock := FixedClock.new()
 var _frame: Dictionary = {}
 var _hero_swing: Dictionary = {}
+var _hero_bow: Dictionary = {}
+var _lower_bow := false
 var _selection := Config.ALL_GROUPS
 var _feedback := CombatFeedback.new()
 var _impacts := ImpactEffects.new()
@@ -220,15 +223,19 @@ func _pre_step(dt: float, real_dt: float) -> float:
 		return 0.0
 	var simulation_dt: float = dt * PLAYBACK_SPEEDS[_speed_index]
 	if _frame.outcome == Session.Outcome.RUNNING and not attract_mode and player_input_enabled:
+		var aim := _pointer_world_position() - Vector2(_frame.hero_position)
 		_simulation.submit([{
 			"kind": "hero_input",
 			"move": Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))),
-			"face": (_pointer_world_position() - Vector2(_frame.hero_position)).angle(),
+			"face": aim.angle(),
+			"reach": aim.length(),
 			"sprint": Input.is_key_pressed(KEY_SHIFT),
 			"block": Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT),
 			"attack": _attack_pressed and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT),
 			"swap": Input.is_key_pressed(KEY_X),
+			"lower": _lower_bow,
 		}])
+		_lower_bow = false
 	return simulation_dt
 
 func _post_step(simulation_dt: float, events: Array[Dictionary], real_dt: float, frame: Dictionary = {}) -> void:
@@ -318,6 +325,7 @@ func set_menu_open(open: bool) -> void:
 		_paused = _paused_before_menu
 	_menu_open = open
 	_attack_pressed = false
+	_lower_bow = true # Opening the menu is not a release of the string.
 	_update_status()
 
 func suppress_music() -> void:
@@ -377,6 +385,8 @@ func _refresh(dt: float, events: Array[Dictionary], real_dt: float = -1.0, frame
 	# One detached read per completed batch of ticks, reused by HUD and drawing.
 	_frame = frame if not frame.is_empty() else _simulation.render_snapshot()
 	_hero_swing = _session.hero_swing_state()
+	_hero_bow = _session.hero_bow_state()
+	if not _hero_bow.is_empty(): _figures.hold_draw(_hero_bow.id, _hero_bow.tension)
 	# Active storage shrinks on deaths; only newly spawned units need new identities.
 	if _figure_identity_count < 0 or events.any(func(event): return event.kind == Event.Kind.RESERVE_WAVE):
 		var portrait_units: Array[Dictionary] = []
@@ -442,6 +452,7 @@ func _draw() -> void:
 	var shots_started := Time.get_ticks_usec() if profile_frames else 0
 	SiegeDefenseView.draw_over(self, _frame.get("wall_defense", {}))
 	HeroSwing.draw(self, _hero_swing)
+	HeroBow.draw(self, _hero_bow)
 	for shot in _frame.shots:
 		ProjectileView.draw(self, shot)
 	var particles_started := Time.get_ticks_usec() if profile_frames else 0

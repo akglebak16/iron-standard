@@ -159,6 +159,11 @@ func observe_units(units: Array[Dictionary]) -> void:
 			_bumps[unit.id] = 1.0
 		_windups[unit.id] = windup
 
+## Leans the hero into his bow as far as the string is drawn; the SHOT event then plays the recoil from there (#114).
+const BOW_LEAN := 0.12 # Of the shot pose: more would slide the figure off his marker for as long as he holds.
+func hold_draw(id: int, tension: float) -> void:
+	_bumps[id] = maxf(0.01, BOW_LEAN * tension)
+
 func baked_corpses() -> Array:
 	return _baked.values()
 

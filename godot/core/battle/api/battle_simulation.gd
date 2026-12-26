@@ -21,7 +21,7 @@ static func commands_valid(commands: Array[Dictionary]) -> bool:
 		if command.kind == "order":
 			if not command.get("point") is Vector2 or not command.point.is_finite() or not command.get("order") is String or not command.get("selection") is int: return false
 		elif command.kind == "hero_input":
-			if not command.get("move") is Vector2 or not command.move.is_finite() or not is_finite(float(command.get("face", NAN))): return false
+			if not command.get("move") is Vector2 or not command.move.is_finite() or not is_finite(float(command.get("face", NAN))) or not is_finite(float(command.get("reach", -1.0))): return false
 		elif command.kind == "weapon" and not command.get("slot") is String: return false
 	return true
 
@@ -46,6 +46,8 @@ func step() -> void:
 				input.block = bool(command.get("block", false))
 				input.sprint = bool(command.get("sprint", false))
 				input.swap = bool(command.get("swap", false))
+				input.reach = float(command.get("reach", -1.0))
+				input.lower = bool(command.get("lower", false))
 				_session.set_hero_input(input)
 	_commands.clear()
 	_session.step()
