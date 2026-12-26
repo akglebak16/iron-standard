@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Железный Стяг: путь к релизу</title>
+<meta name="description" content="Что уже готово в игре «Железный Стяг» и что осталось сделать до релиза.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+
+<script>
+/* ============================================================================
+   ДАННЫЕ РОУДМАПА: правим только этот блок.
+
+   Закрываешь задачу: в том же PR поменяй у неё s:"todo" на s:"done".
+   Новая задача: добавь строку { n: номер issue, t: "текст для игрока", s: "todo" }.
+   s: "todo" не начата, "wip" в работе, "done" готова.
+   steps (необязательно): шаги большой задачи, [текст, готов ли]. Каждый шаг идёт в счёт
+   отдельно; готовый шаг отмечай руками: false на true.
+
+   Страница сама сверяется с GitHub: закрытая issue считается готовой, даже если
+   строку здесь забыли поправить, а открытый PR с «Closes #N» даёт «в работе».
+   Если GitHub недоступен, показывается то, что записано здесь.
+
+   Сроки: release и due у этапов, дата вида "2027-03-15" или null, если срока нет.
+   ============================================================================ */
+const ROADMAP = {
+  repo: "akglebak16/iron-standard",
+  updated: "2026-12-26",
+  release: null,
+  stages: [
+    { id: "battle", name: "Бой", icon: "swords", due: null,
+      about: "Враг воюет с умом, местность решает, удары чувствуются.",
+      tasks: [
+        { n: 272, t: "Вражеский командир ведёт армию по плану во всех боях", s: "todo" },
+        { n: 273, t: "Командир занимает холмы, леса и переправы", s: "todo" },
+        { n: 274, t: "Отряды по ролям: центр, крылья и резерв", s: "todo" },
+        { n: 244, t: "Холмы, реки, броды, пашни и дороги на поле боя", s: "todo" },
+        { n: 114, t: "Лук героя: натяжение и выстрел точно под курсор", s: "wip" },
+        { n: 43,  t: "Сочная анимация атаки для каждого типа оружия", s: "todo" },
+        { n: 47,  t: "Пехота, стрелки и конница дерутся каждый по-своему", s: "done" },
+        { n: 48,  t: "Мораль, бегство и сдача", s: "done" },
+        { n: 266, t: "Командир армии: план атаки", s: "done" },
+        { n: 267, t: "Командир армии: оборона, ожидание и отмена атаки", s: "done" },
+        { n: 268, t: "Командир армии: общий отход", s: "done" },
+        { n: 269, t: "Командир армии: обход слабого фланга и охота на стрелков", s: "done" },
+        { n: 270, t: "Стена щитов против стрелков", s: "done" },
+        { n: 243, t: "Союзники воюют под своим командиром", s: "done" },
+        { n: 236, t: "Лес и кусты замедляют и укрывают от стрел", s: "done" },
+        { n: 177, t: "Блок щитом у всех бойцов со щитом", s: "done" },
+        { n: 42,  t: "Разнообразная расчленёнка", s: "done" }
+      ] },
+    { id: "siege", name: "Осады", icon: "tower", due: null,
+      about: "Настоящий штурм: бой идёт и под стенами, и на них.",
+      tasks: [
+        { n: 82, t: "Большая переделка осад", s: "todo", steps: [
+          ["Новый облик замков", false],
+          ["Лучники на стенах", false],
+          ["Бои на самих стенах", false],
+          ["Штурмовые лестницы", false],
+          ["Осадные машины, которые строишь сам", false] ] },
+        { n: 93, t: "Первое улучшение осад", s: "done" }
+      ] },
+    { id: "world", name: "Живой мир", icon: "compass", due: null,
+      about: "Лорды, караваны, разбойники и нежить живут своей жизнью.",
+      tasks: [
+        { n: 317, t: "Шайки разбойников и нежить действуют группами", s: "todo" },
+        { n: 83,  t: "Скорость похода зависит от местности", s: "todo", steps: [
+          ["Скорость отряда видна при наведении", true],
+          ["Общая скорость отряда настроена заново", false],
+          ["По дорогам быстрее, по лесам медленнее", false] ] },
+        { n: 52,  t: "Характеры лордов и уровни сложности", s: "todo" },
+        { n: 49,  t: "Армии лордов ходят по карте осмысленно", s: "done" },
+        { n: 50,  t: "Стратегия фракций, войны и мир", s: "done" },
+        { n: 51,  t: "Поведение армий мёртвых", s: "done" },
+        { n: 312, t: "Отряды приходят на помощь своим в бою", s: "done" },
+        { n: 313, t: "Зов о помощи и бегство к своим", s: "done" },
+        { n: 314, t: "Враг моего врага: помощь от других фракций", s: "done" },
+        { n: 315, t: "Лорды и патрули охраняют караваны", s: "done" },
+        { n: 316, t: "Совместная охота на сильную цель", s: "done" },
+        { n: 318, t: "Слабые отряды обходят опасные места", s: "done" },
+        { n: 238, t: "Можно вступить в чужой бой на выбранной стороне", s: "done" }
+      ] },
+    { id: "map", name: "Новая карта", icon: "peaks", due: null,
+      about: "Европа на новом движке, с рисованным рельефом и сменой света.",
+      tasks: [
+        { n: 184, t: "Основа новой карты и художественный образец", s: "todo" },
+        { n: 186, t: "Большая карта без загрузок, реки и переправы", s: "todo" },
+        { n: 188, t: "Первый нарисованный регион: утро, день и ночь", s: "todo" },
+        { n: 257, t: "Горы, луга, степь и снег в геральдическом стиле", s: "todo" },
+        { n: 258, t: "Нарисован набор картинок для новой карты", s: "done" },
+        { n: 254, t: "Города и замки в геральдическом стиле", s: "done" }
+      ] },
+    { id: "heroes", name: "Герой и спутники", icon: "helm", due: null,
+      about: "У каждого спутника своё лицо, своя роль и своё мнение.",
+      tasks: [
+        { n: 308, t: "Баланс героя, спутников и лордов", s: "todo" },
+        { n: 233, t: "Новый облик всех 13 спутников", s: "todo" },
+        { n: 41,  t: "Отношения между спутниками и диалоги о них", s: "todo" },
+        { n: 40,  t: "Линия отношений Глеба и Викентия", s: "todo" },
+        { n: 78,  t: "Редактор персонажа", s: "done" },
+        { n: 152, t: "Происхождение героя", s: "done" },
+        { n: 232, t: "Новый облик главного героя", s: "done" },
+        { n: 39,  t: "Линия отношений Захара и Викентия", s: "done" },
+        { n: 38,  t: "Новые реплики Захария", s: "done" }
+      ] },
+    { id: "art", name: "Облик войск", icon: "shield", due: null,
+      about: "Бойцы всех фракций перерисованы, и нет двух одинаковых лиц.",
+      tasks: [
+        { n: 294, t: "Доминион: разные лица, броня и масти коней", s: "todo" },
+        { n: 155, t: "Доминион: доработка моделей и лиц пехоты", s: "todo" },
+        { n: 156, t: "Доминион: доработка падения бойцов", s: "todo" },
+        { n: 157, t: "Отрубленные руки совпадают с бронёй бойца", s: "todo" },
+        { n: 223, t: "Нордмарк и конница Доминиона", s: "done" },
+        { n: 225, t: "Аурелийская империя", s: "done" },
+        { n: 226, t: "Кеширское ханство", s: "done" },
+        { n: 227, t: "Королевство Галлия", s: "done" },
+        { n: 228, t: "Эмират Хайрат", s: "done" },
+        { n: 229, t: "Варшавско-Познаньский пакт", s: "done" },
+        { n: 230, t: "Разбойники", s: "done" },
+        { n: 231, t: "Нежить", s: "done" }
+      ] },
+    { id: "tourney", name: "Турниры", icon: "lance", due: null,
+      about: "Приехать в город, внести взнос и выйти на арену против лордов.",
+      tasks: [
+        { n: 168, t: "Турниры в городах, слухи о них и запись", s: "todo" },
+        { n: 169, t: "Арена и бои на выбывание", s: "todo" },
+        { n: 171, t: "Ставки на себя, призы и слава", s: "todo" },
+        { n: 172, t: "Лорды приезжают на турниры", s: "todo" }
+      ] },
+    { id: "polish", name: "К выпуску", icon: "key", due: null,
+      about: "Стабильность, удобство и второй язык.",
+      tasks: [
+        { n: 367, t: "Исправить редкий вылет во время боя", s: "wip" },
+        { n: 110, t: "Английский язык", s: "todo" },
+        { n: 54,  t: "Сохранения", s: "done" },
+        { n: 107, t: "Плавная карта мира", s: "done" },
+        { n: 306, t: "Громкость звука и музыки в настройках", s: "done" },
+        { n: 166, t: "Удобный рынок", s: "done" },
+        { n: 208, t: "Удобный найм рекрутов", s: "done" },
+        { n: 212, t: "Таверна с портретами и историями спутников", s: "done" },
+        { n: 213, t: "Доска заданий в городе", s: "done" },
+        { n: 215, t: "Метание ножей в таверне", s: "done" }
+      ] }
+  ]
+};
+/* ======================= КОНЕЦ ДАННЫХ. Ниже код страницы. ======================= */
+</script>
+
+<style>
+:root{color-scheme:light dark;
+  --iron:#272a2c;--iron-2:#3b4043;--linen:#ddd8cc;--madder:#b3262e;--brass:#e3b04b;
+  --bg:light-dark(#ffffff,#1a1c1e);--ink:light-dark(#212426,#ebe8e1);
+  --soft:light-dark(#5d6265,#aaa9a4);--line:light-dark(#dcdcd8,#383c3f);
+  --done:light-dark(#a51f28,#f0777b);--wip:light-dark(#7a5200,#e9bd62)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Alegreya Sans",system-ui,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip}
+h1,h2,.big{font-family:Alegreya,Georgia,serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}a{color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+.wrap{max-width:1200px;margin:auto;padding-inline:max(16px,4vw)}
+
+header{background:var(--iron);color:#f3f0e8;padding-block:clamp(28px,4vw,52px) clamp(28px,4vw,48px)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 48px;align-items:end}
+h1{font-size:clamp(34px,5vw,54px)}
+.lead{margin-top:12px;max-width:54ch;color:#cbc8c0}
+.count{display:flex;gap:14px;align-items:center}
+.big{font-size:clamp(64px,9vw,104px);line-height:.8;font-variant-numeric:lining-nums}
+.count p{line-height:1.25}.count span{color:#cbc8c0}
+.flags{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin-top:clamp(28px,4vw,48px);row-gap:28px}
+.flag{text-decoration:none;text-align:center;border-top:9px solid #777d80;box-shadow:inset 0 3px #15171880;padding:0 7px}
+.flag svg{display:block;width:100%;max-width:124px;margin:auto;transform-origin:50% 0;transition:transform .25s}
+.flag:hover svg{transform:scaleY(1.03)}
+.flag b{display:block;margin-top:10px;line-height:1.15}
+.flag small{display:block;font-size:15px;color:#cbc8c0;margin-top:3px}
+.foot{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;margin-top:30px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;background:var(--madder);color:#fff;font-weight:700;text-decoration:none;border-radius:3px}
+.btn:hover{background:#c9333b}
+
+section{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:16px 48px;padding-block:clamp(28px,4vw,48px);border-bottom:1px solid var(--line);scroll-margin-top:0}
+h2{font-size:clamp(28px,3.2vw,38px)}
+.about{color:var(--soft);margin-top:8px;max-width:36ch}
+.bar{height:10px;background:var(--line);margin-top:18px;max-width:300px}
+.bar i{display:block;height:100%;background:var(--madder)}
+.sum{margin-top:8px;font-weight:700}
+.due{margin-top:4px;color:var(--soft)}
+ul{list-style:none;margin:0;padding:0}
+.task{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 12px;padding:11px 0;align-items:baseline}
+.task+.task{border-top:1px solid var(--line)}
+.mark{width:18px;height:18px;border:2px solid var(--soft);border-radius:50%;align-self:start;margin-top:4px}
+.wip .mark{border-color:var(--wip);background:linear-gradient(90deg,var(--wip) 50%,transparent 50%)}
+.done .mark{border-color:var(--madder);background:var(--madder) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.5l2.7 2.7L11 4.6' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/14px}
+.todo>.t,.wip>.t{font-weight:500;font-size:19px}
+.tag{color:var(--wip);font-weight:700;margin-left:8px;white-space:nowrap;font-size:16px}
+.num{color:var(--soft);font-size:16px;padding:6px 0 6px 8px}
+.steps{grid-column:2/-1;color:var(--soft);font-size:17px}
+.steps li{padding:2px 0 2px 20px;position:relative}
+.steps li::before{content:"";position:absolute;left:2px;top:.75em;width:9px;height:2px;background:currentColor}
+.steps .ok{color:var(--done)}
+.steps .ok::before{width:5px;height:9px;top:.4em;left:4px;background:none;border:solid;border-width:0 2px 2px 0;transform:rotate(42deg)}
+summary{cursor:pointer;min-height:46px;display:flex;align-items:center;gap:8px;color:var(--done);font-weight:700;margin-top:6px}
+summary::before{content:"";width:8px;height:8px;border:solid;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+details[open] summary::before{transform:rotate(45deg)}
+details .task{padding:6px 0}
+.allset{font-weight:700;color:var(--done)}
+footer{padding-block:28px 48px;color:var(--soft)}
+@media(max-width:860px){
+  .top{grid-template-columns:1fr}.flags{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .flag svg{max-width:92px}section{grid-template-columns:1fr}.about{max-width:60ch}}
+@media(max-width:480px){.flag{padding:0 4px}.flag b{font-size:15px}.flag small{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Железный Стяг: путь к релизу</h1>
+      <p class="lead">Каждое знамя показывает часть игры. Чем больше на нём красного, тем ближе она к готовности.</p>
+    </div>
+    <div class="count"><div class="big" id="left"></div><p><b id="leftWord"></b><br><span id="total"></span></p></div>
+  </div>
+  <nav class="flags" id="flags" aria-label="Части игры"></nav>
+  <div class="foot">
+    <p id="release"></p>
+    <a class="btn" href="https://github.com/akglebak16/iron-standard/releases/latest">Скачать текущую версию</a>
+  </div>
+</div></header>
+<main class="wrap" id="stages"></main>
+<footer class="wrap"><p id="sync" role="status"></p></footer>
+<noscript><p class="wrap">Чтобы увидеть роудмап, включите JavaScript.</p></noscript>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const plural = (n, one, few, many) => {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a > 1 && a < 5 && (b < 12 || b > 14) ? few : many;
+};
+const day = s => {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+};
+
+// Фигуры на знамёнах, поле 60×60
+const ICONS = {
+  swords: "M8 4l28 32-5 5L4 12V4zM52 4L24 36l5 5L56 12V4zM16 34l10 10-4 4-4-4-9 11-5-5 11-9-3-3zM44 34L34 44l4 4 4-4 9 11 5-5-11-9 3-3z",
+  tower: "M12 6h8v7h6V6h8v7h6V6h8v18h-5v24h7v7H10v-7h7V24h-5zM25 55h10V42a5 5 0 0 0-10 0z",
+  compass: "M30 2l7 21 21 7-21 7-7 21-7-21-21-7 21-7zM30 23a7 7 0 1 0 0 14 7 7 0 0 0 0-14z",
+  peaks: "M2 52L22 14l9 16 7-11 20 33zM22 14l-7 14 6-3 4 5 4-4z",
+  helm: "M30 4c14 0 20 9 20 21v18L38 56H22L10 43V25C10 13 16 4 30 4zM16 24v6h11v22h6V30h11v-6z",
+  shield: "M8 6h44v22c0 14-9 23-22 29C17 51 8 42 8 28zM27 12v13H14v6h13v18h6V31h13v-6H33V12z",
+  lance: "M27 58V34h6v24zM30 0l6 14h-3v4l22 6-22 8H27V14h-3z",
+  key: "M30 3a13 13 0 0 1 4 25v29h-8v-5h-9v-7h9v-4h-7v-7h7v-6A13 13 0 0 1 30 3zM30 10a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"
+};
+const CLOTH = "M3 0H97V206L50 180 3 206Z";
+
+// Знамя: верх окрашен на долю готового, фигура меняет цвет на границе
+const flag = (st, share) => {
+  const h = Math.round(206 * share), id = st.id;
+  const icon = c => `<path transform="translate(17 52) scale(1.1)" fill-rule="evenodd" fill="${c}" d="${ICONS[st.icon]}"/>`;
+  return `<svg viewBox="0 0 100 208" aria-hidden="true">
+    <defs><clipPath id="c-${id}"><path d="${CLOTH}"/></clipPath><clipPath id="d-${id}"><rect width="100" height="${h}"/></clipPath></defs>
+    <g clip-path="url(#c-${id})"><rect width="100" height="208" fill="#ddd8cc"/>${icon("#b3262e")}
+      <g clip-path="url(#d-${id})"><rect width="100" height="208" fill="#b3262e"/>${icon("#ddd8cc")}</g>
+      <path d="M22 0h9l-3 208h-9zM68 0h13l3 208H72z" fill="#000" opacity=".1"/><rect width="100" height="9" fill="#000" opacity=".22"/>
+    </g></svg>`;
+};
+
+const taskRow = t => `<li class="task ${t.s}"><span class="mark" role="img" aria-label="${{ todo: "Не начата", wip: "В работе", done: "Готово" }[t.s]}"></span>
+  <span class="t">${esc(t.t)}${t.s === "wip" ? '<span class="tag">в работе</span>' : ""}</span>
+  <a class="num" href="https://github.com/${ROADMAP.repo}/issues/${t.n}" aria-label="Задача ${t.n} на GitHub">#${t.n}</a>
+  ${t.steps && t.s !== "done" ? `<ul class="steps">${t.steps.map(([x, ok]) => `<li class="${ok ? "ok" : ""}">${esc(x)}${ok ? " (готово)" : ""}</li>`).join("")}</ul>` : ""}</li>`;
+
+// live: Map номер → "todo" | "wip" | "done" | "dropped"
+const render = live => {
+  let left = 0, all = 0, flags = "", html = "";
+  for (const st of ROADMAP.stages) {
+    // Открытая issue без найденного PR не сбрасывает «в работе» из файла: старый PR мог не попасть в ответ
+    const status = t => live.get(t.n) === "todo" && t.s === "wip" ? "wip" : live.get(t.n) || t.s;
+    const tasks = st.tasks.map(t => ({ ...t, s: status(t) })).filter(t => t.s !== "dropped");
+    const done = tasks.filter(t => t.s === "done");
+    const open = tasks.filter(t => t.s !== "done").sort((a, b) => (b.s === "wip") - (a.s === "wip"));
+    // Шаги большой задачи считаем отдельно, иначе «Осады» выглядели бы почти готовыми
+    const units = tasks.reduce((a, t) => a + (t.steps?.length || 1), 0);
+    const rest = open.reduce((a, t) => a + (t.steps ? Math.max(1, t.steps.filter(x => !x[1]).length) : 1), 0);
+    const share = units ? (units - rest) / units : 1;
+    left += rest; all += units;
+    flags += `<a class="flag" href="#${st.id}">${flag(st, share)}<b>${esc(st.name)}</b><small>${open.length ? "осталось " + rest : "готово"}</small></a>`;
+    html += `<section id="${st.id}"><div><h2>${esc(st.name)}</h2><p class="about">${esc(st.about)}</p>
+      <div class="bar"><i style="width:${share * 100}%"></i></div>
+      <p class="sum">Готово ${units - rest} из ${units}</p>${st.due ? `<p class="due">Срок: ${day(st.due)}</p>` : ""}</div>
+      <div>${open.length ? `<ul>${open.map(taskRow).join("")}</ul>` : '<p class="allset">Всё готово.</p>'}
+      ${done.length ? `<details><summary>Уже сделано: ${done.length}</summary><ul>${done.map(taskRow).join("")}</ul></details>` : ""}</div></section>`;
+  }
+  $("left").textContent = left;
+  $("leftWord").textContent = plural(left, "задача", "задачи", "задач") + " до релиза";
+  $("total").textContent = `готово ${all - left} из ${all}`;
+  $("flags").innerHTML = flags;
+  $("stages").innerHTML = html;
+  $("release").textContent = ROADMAP.release ? "Релиз: " + day(ROADMAP.release) : "Дата релиза пока не назначена.";
+};
+
+// Один запрос: 100 последних изменённых issues и PR. Ответ храним 10 минут, чтобы не упираться в лимит GitHub.
+const KEY = "iron-standard-roadmap";
+const load = async () => {
+  try { const c = JSON.parse(localStorage.getItem(KEY)); if (c && Date.now() - c.at < 6e5) return c.pairs; } catch {}
+  const r = await fetch(`https://api.github.com/repos/${ROADMAP.repo}/issues?state=all&sort=updated&per_page=100`);
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  const items = await r.json(), live = new Map();
+  for (const i of items) if (!i.pull_request)
+    live.set(i.number, i.state === "open" ? "todo" : i.state_reason === "not_planned" ? "dropped" : "done");
+  for (const i of items) if (i.pull_request && i.state === "open")
+    for (const m of (i.body || "").matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)/gi))
+      if (live.get(+m[1]) !== "done") live.set(+m[1], "wip");
+  const pairs = [...live];
+  try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), pairs })); } catch {}
+  return pairs;
+};
+
+render(new Map());
+$("sync").textContent = `Данные на ${day(ROADMAP.updated)}.`;
+load().then(p => {
+  render(new Map(p));
+  $("sync").textContent = "Статусы задач сверены с GitHub.";
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}).catch(() => { $("sync").textContent = `GitHub сейчас не отвечает, показаны данные на ${day(ROADMAP.updated)}.`; });
+}
+</script>
+</body>
+</html>
